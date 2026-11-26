@@ -5,7 +5,8 @@ const domain_error_1 = require("../errors/domain.error");
 const domainErrorStatus = {
     VALIDATION_ERROR: 400,
     NOT_FOUND: 404,
-    CONFLICT: 409
+    CONFLICT: 409,
+    FORBIDDEN: 403
 };
 const globalErrorHandler = (err, _req, res, next) => {
     if (res.headersSent) {

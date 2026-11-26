@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { userService } from '../container';
 import { DomainError } from '../errors/domain.error';
 import {
+  IChangeUserRoleDTO,
   ICreateUserDTO,
   IUpdateUserActiveDTO,
   IUpdateUserDTO,
@@ -85,6 +86,19 @@ export class UserController {
     res: Response
   ): Promise<void> => {
     const user = await userService.setUserActive(req.params.id, req.body.activo);
+    res.status(200).json({ success: true, data: user });
+  };
+
+  public static changeUserRole = async (
+    req: Request<{ id: string }, unknown, IChangeUserRoleDTO>,
+    res: Response
+  ): Promise<void> => {
+    const user = await userService.changeUserRole(
+      req.header('x-user-id'),
+      req.header('x-rol'),
+      req.params.id,
+      req.body.rol
+    );
     res.status(200).json({ success: true, data: user });
   };
 }

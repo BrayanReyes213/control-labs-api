@@ -43,5 +43,9 @@ class UserController {
         const user = await container_1.userService.setUserActive(req.params.id, req.body.activo);
         res.status(200).json({ success: true, data: user });
     };
+    static changeUserRole = async (req, res) => {
+        const user = await container_1.userService.changeUserRole(req.header('x-user-id'), req.header('x-rol'), req.params.id, req.body.rol);
+        res.status(200).json({ success: true, data: user });
+    };
 }
 exports.UserController = UserController;

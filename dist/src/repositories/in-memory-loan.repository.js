@@ -7,7 +7,7 @@ class InMemoryLoanRepository {
     async create(input) {
         const loan = {
             ...input,
-            id: this.nextId++,
+            id: String(this.nextId++),
             estado: 'PENDIENTE_APROBACION',
             createdAt: new Date().toISOString(),
             acceptedAt: null

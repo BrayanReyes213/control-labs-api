@@ -4,17 +4,55 @@ exports.LoanService = void 0;
 const domain_error_1 = require("../errors/domain.error");
 class LoanService {
     loanRepository;
-    constructor(loanRepository) {
+    userRepository;
+    roomRepository;
+    equipmentRepository;
+    constructor(loanRepository, userRepository, roomRepository, equipmentRepository) {
         this.loanRepository = loanRepository;
+        this.userRepository = userRepository;
+        this.roomRepository = roomRepository;
+        this.equipmentRepository = equipmentRepository;
     }
     async createLoan(input) {
         if (!Number.isInteger(input.numeroPc) || input.numeroPc <= 0) {
             throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El número de PCs debe ser un entero positivo.');
         }
+        const instructorId = input.instructorId.toLowerCase();
+        const guardaId = input.guardaId.toLowerCase();
+        const roomId = input.roomId.toLowerCase();
+        const instructor = await this.userRepository.findById(instructorId);
+        if (!instructor) {
+            throw new domain_error_1.DomainError('NOT_FOUND', `No existe un instructor con identificador ${instructorId}.`);
+        }
+        if (!instructor.activo) {
+            throw new domain_error_1.DomainError('CONFLICT', 'El instructor asignado no está activo.');
+        }
+        const guarda = await this.userRepository.findById(guardaId);
+        if (!guarda) {
+            throw new domain_error_1.DomainError('NOT_FOUND', `No existe un guarda con identificador ${guardaId}.`);
+        }
+        if (!guarda.activo) {
+            throw new domain_error_1.DomainError('CONFLICT', 'El guarda asignado no está activo.');
+        }
+        const room = await this.roomRepository.findById(roomId);
+        if (!room) {
+            throw new domain_error_1.DomainError('NOT_FOUND', `No existe un ambiente con identificador ${roomId}.`);
+        }
+        if (room.estado !== 'OPERATIVO') {
+            throw new domain_error_1.DomainError('CONFLICT', 'El ambiente asignado no está operativo.');
+        }
+        const availableComputers = await this.equipmentRepository.findAll({
+            roomId,
+            tipo: 'COMPUTADOR',
+            estado: 'OPERATIVO'
+        });
+        if (availableComputers.length < input.numeroPc) {
+            throw new domain_error_1.DomainError('CONFLICT', 'No hay suficientes computadores operativos en el ambiente.');
+        }
         return this.loanRepository.create({
-            roomId: input.roomId.toLowerCase(),
-            instructorId: input.instructorId.toLowerCase(),
-            guardaId: input.guardaId.toLowerCase(),
+            roomId,
+            instructorId,
+            guardaId,
             numeroPc: input.numeroPc
         });
     }
@@ -47,7 +85,7 @@ class LoanService {
         throw new domain_error_1.DomainError('CONFLICT', 'El préstamo ya fue aceptado y no puede aceptarse nuevamente.');
     }
     validateId(id) {
-        if (!Number.isInteger(id) || id <= 0) {
+        if (!/^[1-9]\d*$/.test(id)) {
             throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El identificador del préstamo debe ser un entero positivo.');
         }
     }

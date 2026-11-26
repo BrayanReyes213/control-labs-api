@@ -67,16 +67,34 @@ class UserService {
             }
             changes.email = email;
         }
-        if (input.rol !== undefined) {
-            this.validateRole(input.rol);
-            changes.rol = input.rol;
-        }
         if (Object.keys(changes).length === 0) {
             throw new domain_error_1.DomainError('VALIDATION_ERROR', 'Debe enviar al menos un campo para actualizar.');
         }
         const updatedUser = await this.userRepository.update(id, changes);
         if (!updatedUser) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un usuario con identificador ${id}.`);
+        }
+        return updatedUser;
+    }
+    async changeUserRole(requesterId, requesterRole, targetId, rol) {
+        if (!requesterId ||
+            !UUID_PATTERN.test(requesterId) ||
+            requesterRole !== 'ADMIN') {
+            throw new domain_error_1.DomainError('FORBIDDEN', 'Se requiere una identidad autenticada con rol ADMIN.');
+        }
+        const requester = await this.userRepository.findById(requesterId);
+        if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
+            throw new domain_error_1.DomainError('FORBIDDEN', 'El solicitante no está autorizado para cambiar roles.');
+        }
+        this.validateId(targetId);
+        this.validateRole(rol);
+        const target = await this.userRepository.findById(targetId);
+        if (!target) {
+            throw new domain_error_1.DomainError('NOT_FOUND', `No existe un usuario con identificador ${targetId}.`);
+        }
+        const updatedUser = await this.userRepository.update(targetId, { rol });
+        if (!updatedUser) {
+            throw new domain_error_1.DomainError('NOT_FOUND', `No existe un usuario con identificador ${targetId}.`);
         }
         return updatedUser;
     }

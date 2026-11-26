@@ -9,4 +9,5 @@ router.get('/', user_controller_1.UserController.getUsers);
 router.get('/:id', user_controller_1.UserController.getUserById);
 router.patch('/:id', validateUser_middleware_1.validateUserUpdatePayload, user_controller_1.UserController.updateUser);
 router.patch('/:id/active', validateUser_middleware_1.validateUserActivePayload, user_controller_1.UserController.setUserActive);
+router.patch('/:id/role', validateUser_middleware_1.validateUserRolePayload, user_controller_1.UserController.changeUserRole);
 exports.default = router;
