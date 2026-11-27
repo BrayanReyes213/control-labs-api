@@ -48,7 +48,7 @@ class EquipmentService {
         if (existingCode) {
             throw new domain_error_1.DomainError('CONFLICT', `Ya existe un equipo con el código de activo ${codigoActivo}.`);
         }
-        await this.ensureAvailableRoom(input.roomId);
+        await this.ensureAvailableRoom(input.roomId, input.tipo);
         return this.equipmentRepository.create({
             placaSena,
             codigoActivo,
@@ -112,7 +112,7 @@ class EquipmentService {
             this.validateType(input.tipo);
             changes.tipo = input.tipo;
             if (input.tipo === 'COMPUTADOR' && currentEquipment.tipo !== 'COMPUTADOR') {
-                await this.ensureAvailableRoom(currentEquipment.roomId);
+                await this.ensureAvailableRoom(currentEquipment.roomId, 'COMPUTADOR');
             }
         }
         if (Object.keys(changes).length === 0) {
@@ -152,14 +152,14 @@ class EquipmentService {
         if (equipment.roomId.toLowerCase() === roomId.toLowerCase()) {
             return equipment;
         }
-        await this.ensureAvailableRoom(roomId);
+        await this.ensureAvailableRoom(roomId, equipment.tipo);
         const movedEquipment = await this.equipmentRepository.move(id, roomId);
         if (!movedEquipment) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un equipo con identificador ${id}.`);
         }
         return movedEquipment;
     }
-    async ensureAvailableRoom(roomId) {
+    async ensureAvailableRoom(roomId, tipo) {
         const room = await this.roomRepository.findById(roomId);
         if (!room) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un ambiente con identificador ${roomId}.`);
@@ -167,9 +167,12 @@ class EquipmentService {
         if (room.estado !== 'OPERATIVO') {
             throw new domain_error_1.DomainError('CONFLICT', 'El ambiente de destino no está operativo.');
         }
-        const installed = await this.equipmentRepository.countByRoom(roomId);
-        if (installed >= room.capacidadPcs) {
-            throw new domain_error_1.DomainError('CONFLICT', 'El ambiente no tiene capacidad disponible para más equipos.');
+        if (tipo !== 'COMPUTADOR') {
+            return;
+        }
+        const installedComputers = await this.equipmentRepository.countByRoomAndType(roomId, 'COMPUTADOR');
+        if (installedComputers >= room.capacidadPcs) {
+            throw new domain_error_1.DomainError('CONFLICT', 'El ambiente no tiene capacidad disponible para más computadores.');
         }
     }
     async ensureNoApprovedLoan(roomId) {

@@ -74,7 +74,7 @@ export class EquipmentService {
       );
     }
 
-    await this.ensureAvailableRoom(input.roomId);
+    await this.ensureAvailableRoom(input.roomId, input.tipo);
 
     return this.equipmentRepository.create({
       placaSena,
@@ -166,7 +166,7 @@ export class EquipmentService {
       this.validateType(input.tipo);
       changes.tipo = input.tipo;
       if (input.tipo === 'COMPUTADOR' && currentEquipment.tipo !== 'COMPUTADOR') {
-        await this.ensureAvailableRoom(currentEquipment.roomId);
+        await this.ensureAvailableRoom(currentEquipment.roomId, 'COMPUTADOR');
       }
     }
 
@@ -245,7 +245,7 @@ export class EquipmentService {
       return equipment;
     }
 
-    await this.ensureAvailableRoom(roomId);
+    await this.ensureAvailableRoom(roomId, equipment.tipo);
 
     const movedEquipment = await this.equipmentRepository.move(id, roomId);
     if (!movedEquipment) {
@@ -257,7 +257,10 @@ export class EquipmentService {
     return movedEquipment;
   }
 
-  private async ensureAvailableRoom(roomId: string): Promise<void> {
+  private async ensureAvailableRoom(
+    roomId: string,
+    tipo: EquipmentType
+  ): Promise<void> {
     const room = await this.roomRepository.findById(roomId);
     if (!room) {
       throw new DomainError(
@@ -273,11 +276,16 @@ export class EquipmentService {
       );
     }
 
-    const installed = await this.equipmentRepository.countByRoom(roomId);
-    if (installed >= room.capacidadPcs) {
+    if (tipo !== 'COMPUTADOR') {
+      return;
+    }
+
+    const installedComputers =
+      await this.equipmentRepository.countByRoomAndType(roomId, 'COMPUTADOR');
+    if (installedComputers >= room.capacidadPcs) {
       throw new DomainError(
         'CONFLICT',
-        'El ambiente no tiene capacidad disponible para más equipos.'
+        'El ambiente no tiene capacidad disponible para más computadores.'
       );
     }
   }

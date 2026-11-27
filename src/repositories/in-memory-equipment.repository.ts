@@ -122,13 +122,6 @@ export class InMemoryEquipmentRepository implements EquipmentRepository {
     return { ...updated };
   }
 
-  public async countByRoom(roomId: string): Promise<number> {
-    const normalizedRoomId = roomId.toLowerCase();
-    return Array.from(this.equipments.values()).filter(
-      (equipment) => equipment.roomId.toLowerCase() === normalizedRoomId
-    ).length;
-  }
-
   public async countByRoomAndType(
     roomId: string,
     tipo: EquipmentType

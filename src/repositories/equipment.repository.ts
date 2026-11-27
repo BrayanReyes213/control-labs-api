@@ -33,6 +33,5 @@ export interface EquipmentRepository {
     estado: EquipmentStatus
   ): Promise<Equipment | null>;
   move(id: string, roomId: string): Promise<Equipment | null>;
-  countByRoom(roomId: string): Promise<number>;
   countByRoomAndType(roomId: string, tipo: EquipmentType): Promise<number>;
 }
