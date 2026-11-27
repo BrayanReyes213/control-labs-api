@@ -24,5 +24,6 @@ export const userService = new UserService(userRepository);
 export const roomService = new RoomService(roomRepository, equipmentRepository);
 export const equipmentService = new EquipmentService(
   equipmentRepository,
-  roomRepository
+  roomRepository,
+  loanRepository
 );

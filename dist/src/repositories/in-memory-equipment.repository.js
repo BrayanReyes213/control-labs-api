@@ -8,7 +8,7 @@ class InMemoryEquipmentRepository {
         const equipment = {
             ...input,
             id: (0, crypto_1.randomUUID)(),
-            estado: 'OPERATIVO'
+            estado: input.estado ?? 'OPERATIVO'
         };
         this.equipments.set(equipment.id, equipment);
         return { ...equipment };
@@ -78,6 +78,10 @@ class InMemoryEquipmentRepository {
         };
         this.equipments.set(id, updated);
         return { ...updated };
+    }
+    async countByRoom(roomId) {
+        const normalizedRoomId = roomId.toLowerCase();
+        return Array.from(this.equipments.values()).filter((equipment) => equipment.roomId.toLowerCase() === normalizedRoomId).length;
     }
     async countByRoomAndType(roomId, tipo) {
         const normalizedRoomId = roomId.toLowerCase();

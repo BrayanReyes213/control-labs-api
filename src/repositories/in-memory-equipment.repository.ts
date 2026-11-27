@@ -18,7 +18,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepository {
     const equipment: Equipment = {
       ...input,
       id: randomUUID(),
-      estado: 'OPERATIVO'
+      estado: input.estado ?? 'OPERATIVO'
     };
     this.equipments.set(equipment.id, equipment);
     return { ...equipment };
@@ -120,6 +120,13 @@ export class InMemoryEquipmentRepository implements EquipmentRepository {
     };
     this.equipments.set(id, updated);
     return { ...updated };
+  }
+
+  public async countByRoom(roomId: string): Promise<number> {
+    const normalizedRoomId = roomId.toLowerCase();
+    return Array.from(this.equipments.values()).filter(
+      (equipment) => equipment.roomId.toLowerCase() === normalizedRoomId
+    ).length;
   }
 
   public async countByRoomAndType(

@@ -22,7 +22,10 @@ export class InMemoryLoanRepository implements LoanRepository {
     return Array.from(this.loans.values())
       .filter(
         (loan) =>
-          !normalizedRoomId || loan.roomId.toLowerCase() === normalizedRoomId
+          (!normalizedRoomId ||
+            loan.roomId.toLowerCase() === normalizedRoomId) &&
+          (filters.estados === undefined ||
+            filters.estados.includes(loan.estado))
       )
       .map((loan) => ({ ...loan }));
   }

@@ -15,23 +15,30 @@ const EQUIPMENT_STATUSES = [
     'MANTENIMIENTO',
     'FUERA_DE_SERVICIO'
 ];
-const CAPACITY_TYPE = 'COMPUTADOR';
+const CREATABLE_EQUIPMENT_STATUSES = [
+    'OPERATIVO',
+    'MANTENIMIENTO'
+];
+const APPROVED_LOAN_STATUSES = ['APROBADO_Y_FIRMADO'];
 const MAX_PLATE_LENGTH = 50;
 const MAX_CODE_LENGTH = 100;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 class EquipmentService {
     equipmentRepository;
     roomRepository;
-    constructor(equipmentRepository, roomRepository) {
+    loanRepository;
+    constructor(equipmentRepository, roomRepository, loanRepository) {
         this.equipmentRepository = equipmentRepository;
         this.roomRepository = roomRepository;
+        this.loanRepository = loanRepository;
     }
     async createEquipment(input) {
         this.validatePlate(input.placaSena);
         this.validateCode(input.codigoActivo);
         this.validateType(input.tipo);
         this.validateId(input.roomId);
-        const placaSena = input.placaSena.trim();
+        this.validateCreateStatus(input.estado);
+        const placaSena = input.placaSena.trim().toUpperCase();
         const codigoActivo = input.codigoActivo.trim();
         const existingPlate = await this.equipmentRepository.findByPlacaSena(placaSena);
         if (existingPlate) {
@@ -41,12 +48,13 @@ class EquipmentService {
         if (existingCode) {
             throw new domain_error_1.DomainError('CONFLICT', `Ya existe un equipo con el código de activo ${codigoActivo}.`);
         }
-        await this.ensureAvailableRoom(input.roomId, input.tipo);
+        await this.ensureAvailableRoom(input.roomId);
         return this.equipmentRepository.create({
             placaSena,
             codigoActivo,
             tipo: input.tipo,
-            roomId: input.roomId
+            roomId: input.roomId,
+            estado: input.estado ?? 'OPERATIVO'
         });
     }
     async getEquipments(filters = {}) {
@@ -84,7 +92,7 @@ class EquipmentService {
         const changes = {};
         if (input.placaSena !== undefined) {
             this.validatePlate(input.placaSena);
-            const placaSena = input.placaSena.trim();
+            const placaSena = input.placaSena.trim().toUpperCase();
             const existingPlate = await this.equipmentRepository.findByPlacaSena(placaSena);
             if (existingPlate && existingPlate.id !== id) {
                 throw new domain_error_1.DomainError('CONFLICT', `Ya existe un equipo con la placa SENA ${placaSena}.`);
@@ -103,6 +111,9 @@ class EquipmentService {
         if (input.tipo !== undefined) {
             this.validateType(input.tipo);
             changes.tipo = input.tipo;
+            if (input.tipo === 'COMPUTADOR' && currentEquipment.tipo !== 'COMPUTADOR') {
+                await this.ensureAvailableRoom(currentEquipment.roomId);
+            }
         }
         if (Object.keys(changes).length === 0) {
             throw new domain_error_1.DomainError('VALIDATION_ERROR', 'Debe enviar al menos un campo para actualizar.');
@@ -116,6 +127,11 @@ class EquipmentService {
     async updateEquipmentStatus(id, estado) {
         this.validateId(id);
         this.validateStatus(estado);
+        const equipment = await this.equipmentRepository.findById(id);
+        if (!equipment) {
+            throw new domain_error_1.DomainError('NOT_FOUND', `No existe un equipo con identificador ${id}.`);
+        }
+        await this.ensureNoApprovedLoan(equipment.roomId);
         const updatedEquipment = await this.equipmentRepository.updateStatus(id, estado);
         if (!updatedEquipment) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un equipo con identificador ${id}.`);
@@ -132,17 +148,18 @@ class EquipmentService {
         if (equipment.estado === 'FUERA_DE_SERVICIO') {
             throw new domain_error_1.DomainError('CONFLICT', 'Un equipo fuera de servicio no puede trasladarse.');
         }
+        await this.ensureNoApprovedLoan(equipment.roomId);
         if (equipment.roomId.toLowerCase() === roomId.toLowerCase()) {
             return equipment;
         }
-        await this.ensureAvailableRoom(roomId, equipment.tipo);
+        await this.ensureAvailableRoom(roomId);
         const movedEquipment = await this.equipmentRepository.move(id, roomId);
         if (!movedEquipment) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un equipo con identificador ${id}.`);
         }
         return movedEquipment;
     }
-    async ensureAvailableRoom(roomId, tipo) {
+    async ensureAvailableRoom(roomId) {
         const room = await this.roomRepository.findById(roomId);
         if (!room) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un ambiente con identificador ${roomId}.`);
@@ -150,11 +167,24 @@ class EquipmentService {
         if (room.estado !== 'OPERATIVO') {
             throw new domain_error_1.DomainError('CONFLICT', 'El ambiente de destino no está operativo.');
         }
-        if (tipo === CAPACITY_TYPE) {
-            const installed = await this.equipmentRepository.countByRoomAndType(roomId, CAPACITY_TYPE);
-            if (installed >= room.capacidadPcs) {
-                throw new domain_error_1.DomainError('CONFLICT', 'El ambiente de destino no tiene capacidad disponible para más computadores.');
-            }
+        const installed = await this.equipmentRepository.countByRoom(roomId);
+        if (installed >= room.capacidadPcs) {
+            throw new domain_error_1.DomainError('CONFLICT', 'El ambiente no tiene capacidad disponible para más equipos.');
+        }
+    }
+    async ensureNoApprovedLoan(roomId) {
+        const loans = await this.loanRepository.findAll({
+            roomId,
+            estados: [...APPROVED_LOAN_STATUSES]
+        });
+        if (loans.length > 0) {
+            throw new domain_error_1.DomainError('CONFLICT', 'El ambiente tiene un préstamo aprobado vigente; no se puede modificar el equipo.');
+        }
+    }
+    validateCreateStatus(estado) {
+        if (estado !== undefined &&
+            !CREATABLE_EQUIPMENT_STATUSES.includes(estado)) {
+            throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El estado debe ser OPERATIVO o MANTENIMIENTO.');
         }
     }
     validatePlate(placaSena) {

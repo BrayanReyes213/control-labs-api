@@ -18,7 +18,10 @@ class InMemoryLoanRepository {
     async findAll(filters = {}) {
         const normalizedRoomId = filters.roomId?.toLowerCase();
         return Array.from(this.loans.values())
-            .filter((loan) => !normalizedRoomId || loan.roomId.toLowerCase() === normalizedRoomId)
+            .filter((loan) => (!normalizedRoomId ||
+            loan.roomId.toLowerCase() === normalizedRoomId) &&
+            (filters.estados === undefined ||
+                filters.estados.includes(loan.estado)))
             .map((loan) => ({ ...loan }));
     }
     async findById(id) {

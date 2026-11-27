@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import {
+  EquipmentCreateStatus,
   EquipmentStatus,
   EquipmentType,
   ICreateEquipmentDTO
@@ -18,11 +19,16 @@ const EQUIPMENT_STATUSES: readonly EquipmentStatus[] = [
   'MANTENIMIENTO',
   'FUERA_DE_SERVICIO'
 ];
+const CREATABLE_STATUSES: readonly EquipmentCreateStatus[] = [
+  'OPERATIVO',
+  'MANTENIMIENTO'
+];
 const CREATE_FIELDS = new Set([
   'placaSena',
   'codigoActivo',
   'tipo',
-  'roomId'
+  'roomId',
+  'estado'
 ]);
 const UPDATE_FIELDS = new Set(['placaSena', 'codigoActivo', 'tipo']);
 const FILTER_FIELDS = new Set([
@@ -54,6 +60,10 @@ const isStatus = (value: unknown): value is EquipmentStatus =>
   typeof value === 'string' &&
   EQUIPMENT_STATUSES.includes(value as EquipmentStatus);
 
+const isCreateStatus = (value: unknown): value is EquipmentCreateStatus =>
+  typeof value === 'string' &&
+  CREATABLE_STATUSES.includes(value as EquipmentCreateStatus);
+
 const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && UUID_PATTERN.test(value);
 
@@ -68,7 +78,8 @@ const isCreateEquipmentDTO = (value: unknown): value is ICreateEquipmentDTO => {
     isPlate(equipment.placaSena) &&
     isCode(equipment.codigoActivo) &&
     isType(equipment.tipo) &&
-    isUuid(equipment.roomId)
+    isUuid(equipment.roomId) &&
+    (equipment.estado === undefined || isCreateStatus(equipment.estado))
   );
 };
 

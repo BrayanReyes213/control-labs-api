@@ -11,11 +11,17 @@ export type EquipmentStatus =
   | 'MANTENIMIENTO'
   | 'FUERA_DE_SERVICIO';
 
+export type EquipmentCreateStatus = Extract<
+  EquipmentStatus,
+  'OPERATIVO' | 'MANTENIMIENTO'
+>;
+
 export interface ICreateEquipmentDTO {
   placaSena: string;
   codigoActivo: string;
   tipo: EquipmentType;
   roomId: string;
+  estado?: EquipmentCreateStatus;
 }
 
 export interface IUpdateEquipmentDTO {

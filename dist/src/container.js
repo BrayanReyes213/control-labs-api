@@ -17,4 +17,4 @@ const equipmentRepository = new in_memory_equipment_repository_1.InMemoryEquipme
 exports.loanService = new loan_service_1.LoanService(loanRepository, userRepository, roomRepository, equipmentRepository);
 exports.userService = new user_service_1.UserService(userRepository);
 exports.roomService = new room_service_1.RoomService(roomRepository, equipmentRepository);
-exports.equipmentService = new equipment_service_1.EquipmentService(equipmentRepository, roomRepository);
+exports.equipmentService = new equipment_service_1.EquipmentService(equipmentRepository, roomRepository, loanRepository);

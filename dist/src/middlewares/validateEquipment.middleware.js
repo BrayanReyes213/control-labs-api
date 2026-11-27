@@ -14,11 +14,16 @@ const EQUIPMENT_STATUSES = [
     'MANTENIMIENTO',
     'FUERA_DE_SERVICIO'
 ];
+const CREATABLE_STATUSES = [
+    'OPERATIVO',
+    'MANTENIMIENTO'
+];
 const CREATE_FIELDS = new Set([
     'placaSena',
     'codigoActivo',
     'tipo',
-    'roomId'
+    'roomId',
+    'estado'
 ]);
 const UPDATE_FIELDS = new Set(['placaSena', 'codigoActivo', 'tipo']);
 const FILTER_FIELDS = new Set([
@@ -40,6 +45,8 @@ const isCode = (value) => typeof value === 'string' &&
 const isType = (value) => typeof value === 'string' && EQUIPMENT_TYPES.includes(value);
 const isStatus = (value) => typeof value === 'string' &&
     EQUIPMENT_STATUSES.includes(value);
+const isCreateStatus = (value) => typeof value === 'string' &&
+    CREATABLE_STATUSES.includes(value);
 const isUuid = (value) => typeof value === 'string' && UUID_PATTERN.test(value);
 const isCreateEquipmentDTO = (value) => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -50,7 +57,8 @@ const isCreateEquipmentDTO = (value) => {
         isPlate(equipment.placaSena) &&
         isCode(equipment.codigoActivo) &&
         isType(equipment.tipo) &&
-        isUuid(equipment.roomId));
+        isUuid(equipment.roomId) &&
+        (equipment.estado === undefined || isCreateStatus(equipment.estado)));
 };
 const isUpdateEquipmentDTO = (value) => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {

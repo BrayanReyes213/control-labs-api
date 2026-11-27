@@ -11,6 +11,7 @@ import {
   EquipmentRepository,
   EquipmentUpdate
 } from '../repositories/equipment.repository';
+import { LoanRepository, LoanStatus } from '../repositories/loan.repository';
 import { RoomRepository } from '../repositories/room.repository';
 
 const EQUIPMENT_TYPES: readonly EquipmentType[] = [
@@ -26,7 +27,11 @@ const EQUIPMENT_STATUSES: readonly EquipmentStatus[] = [
   'MANTENIMIENTO',
   'FUERA_DE_SERVICIO'
 ];
-const CAPACITY_TYPE: EquipmentType = 'COMPUTADOR';
+const CREATABLE_EQUIPMENT_STATUSES: readonly EquipmentStatus[] = [
+  'OPERATIVO',
+  'MANTENIMIENTO'
+];
+const APPROVED_LOAN_STATUSES: readonly LoanStatus[] = ['APROBADO_Y_FIRMADO'];
 const MAX_PLATE_LENGTH = 50;
 const MAX_CODE_LENGTH = 100;
 const UUID_PATTERN =
@@ -35,7 +40,8 @@ const UUID_PATTERN =
 export class EquipmentService {
   constructor(
     private readonly equipmentRepository: EquipmentRepository,
-    private readonly roomRepository: RoomRepository
+    private readonly roomRepository: RoomRepository,
+    private readonly loanRepository: LoanRepository
   ) {}
 
   public async createEquipment(
@@ -45,8 +51,9 @@ export class EquipmentService {
     this.validateCode(input.codigoActivo);
     this.validateType(input.tipo);
     this.validateId(input.roomId);
+    this.validateCreateStatus(input.estado);
 
-    const placaSena = input.placaSena.trim();
+    const placaSena = input.placaSena.trim().toUpperCase();
     const codigoActivo = input.codigoActivo.trim();
 
     const existingPlate =
@@ -67,13 +74,14 @@ export class EquipmentService {
       );
     }
 
-    await this.ensureAvailableRoom(input.roomId, input.tipo);
+    await this.ensureAvailableRoom(input.roomId);
 
     return this.equipmentRepository.create({
       placaSena,
       codigoActivo,
       tipo: input.tipo,
-      roomId: input.roomId
+      roomId: input.roomId,
+      estado: input.estado ?? 'OPERATIVO'
     });
   }
 
@@ -128,7 +136,7 @@ export class EquipmentService {
 
     if (input.placaSena !== undefined) {
       this.validatePlate(input.placaSena);
-      const placaSena = input.placaSena.trim();
+      const placaSena = input.placaSena.trim().toUpperCase();
       const existingPlate =
         await this.equipmentRepository.findByPlacaSena(placaSena);
       if (existingPlate && existingPlate.id !== id) {
@@ -157,6 +165,9 @@ export class EquipmentService {
     if (input.tipo !== undefined) {
       this.validateType(input.tipo);
       changes.tipo = input.tipo;
+      if (input.tipo === 'COMPUTADOR' && currentEquipment.tipo !== 'COMPUTADOR') {
+        await this.ensureAvailableRoom(currentEquipment.roomId);
+      }
     }
 
     if (Object.keys(changes).length === 0) {
@@ -185,6 +196,14 @@ export class EquipmentService {
   ): Promise<Equipment> {
     this.validateId(id);
     this.validateStatus(estado);
+    const equipment = await this.equipmentRepository.findById(id);
+    if (!equipment) {
+      throw new DomainError(
+        'NOT_FOUND',
+        `No existe un equipo con identificador ${id}.`
+      );
+    }
+    await this.ensureNoApprovedLoan(equipment.roomId);
     const updatedEquipment = await this.equipmentRepository.updateStatus(
       id,
       estado
@@ -220,11 +239,13 @@ export class EquipmentService {
       );
     }
 
+    await this.ensureNoApprovedLoan(equipment.roomId);
+
     if (equipment.roomId.toLowerCase() === roomId.toLowerCase()) {
       return equipment;
     }
 
-    await this.ensureAvailableRoom(roomId, equipment.tipo);
+    await this.ensureAvailableRoom(roomId);
 
     const movedEquipment = await this.equipmentRepository.move(id, roomId);
     if (!movedEquipment) {
@@ -236,10 +257,7 @@ export class EquipmentService {
     return movedEquipment;
   }
 
-  private async ensureAvailableRoom(
-    roomId: string,
-    tipo: EquipmentType
-  ): Promise<void> {
+  private async ensureAvailableRoom(roomId: string): Promise<void> {
     const room = await this.roomRepository.findById(roomId);
     if (!room) {
       throw new DomainError(
@@ -255,17 +273,37 @@ export class EquipmentService {
       );
     }
 
-    if (tipo === CAPACITY_TYPE) {
-      const installed = await this.equipmentRepository.countByRoomAndType(
-        roomId,
-        CAPACITY_TYPE
+    const installed = await this.equipmentRepository.countByRoom(roomId);
+    if (installed >= room.capacidadPcs) {
+      throw new DomainError(
+        'CONFLICT',
+        'El ambiente no tiene capacidad disponible para más equipos.'
       );
-      if (installed >= room.capacidadPcs) {
-        throw new DomainError(
-          'CONFLICT',
-          'El ambiente de destino no tiene capacidad disponible para más computadores.'
-        );
-      }
+    }
+  }
+
+  private async ensureNoApprovedLoan(roomId: string): Promise<void> {
+    const loans = await this.loanRepository.findAll({
+      roomId,
+      estados: [...APPROVED_LOAN_STATUSES]
+    });
+    if (loans.length > 0) {
+      throw new DomainError(
+        'CONFLICT',
+        'El ambiente tiene un préstamo aprobado vigente; no se puede modificar el equipo.'
+      );
+    }
+  }
+
+  private validateCreateStatus(estado: EquipmentStatus | undefined): void {
+    if (
+      estado !== undefined &&
+      !CREATABLE_EQUIPMENT_STATUSES.includes(estado)
+    ) {
+      throw new DomainError(
+        'VALIDATION_ERROR',
+        'El estado debe ser OPERATIVO o MANTENIMIENTO.'
+      );
     }
   }
 

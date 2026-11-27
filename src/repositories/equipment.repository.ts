@@ -4,7 +4,7 @@ import {
   ICreateEquipmentDTO
 } from '../dtos/equipment.dto';
 
-export interface Equipment extends ICreateEquipmentDTO {
+export interface Equipment extends Omit<ICreateEquipmentDTO, 'estado'> {
   id: string;
   estado: EquipmentStatus;
 }
@@ -33,5 +33,6 @@ export interface EquipmentRepository {
     estado: EquipmentStatus
   ): Promise<Equipment | null>;
   move(id: string, roomId: string): Promise<Equipment | null>;
+  countByRoom(roomId: string): Promise<number>;
   countByRoomAndType(roomId: string, tipo: EquipmentType): Promise<number>;
 }
