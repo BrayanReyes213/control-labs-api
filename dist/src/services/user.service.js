@@ -12,7 +12,8 @@ class UserService {
     constructor(userRepository) {
         this.userRepository = userRepository;
     }
-    async createUser(input) {
+    async createUser(input, requesterId, requesterRole) {
+        await this.ensureAdminRequester(requesterId, requesterRole, 'crear usuarios');
         this.validateName(input.nombre);
         const email = this.normalizeEmail(input.email);
         this.validateEmail(email);
@@ -31,9 +32,11 @@ class UserService {
         if (filters.rol !== undefined) {
             this.validateRole(filters.rol);
         }
+        const nombre = filters.nombre !== undefined ? filters.nombre.trim().toLowerCase() : '';
         return this.userRepository.findAll({
             rol: filters.rol,
             activo: filters.activo,
+            nombre: nombre === '' ? undefined : nombre,
             email: filters.email !== undefined
                 ? this.normalizeEmail(filters.email)
                 : undefined
@@ -47,8 +50,14 @@ class UserService {
         }
         return user;
     }
-    async updateUser(id, input) {
+    async updateUser(id, input, requesterId, requesterRole) {
         this.validateId(id);
+        if (!requesterId || !UUID_PATTERN.test(requesterId)) {
+            throw new domain_error_1.DomainError('FORBIDDEN', 'Se requiere una identidad autenticada.');
+        }
+        if (requesterId.toLowerCase() !== id.toLowerCase()) {
+            await this.ensureAdminRequester(requesterId, requesterRole, 'editar otros usuarios');
+        }
         const currentUser = await this.userRepository.findById(id);
         if (!currentUser) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un usuario con identificador ${id}.`);
@@ -77,15 +86,7 @@ class UserService {
         return updatedUser;
     }
     async changeUserRole(requesterId, requesterRole, targetId, rol) {
-        if (!requesterId ||
-            !UUID_PATTERN.test(requesterId) ||
-            requesterRole !== 'ADMIN') {
-            throw new domain_error_1.DomainError('FORBIDDEN', 'Se requiere una identidad autenticada con rol ADMIN.');
-        }
-        const requester = await this.userRepository.findById(requesterId);
-        if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
-            throw new domain_error_1.DomainError('FORBIDDEN', 'El solicitante no está autorizado para cambiar roles.');
-        }
+        await this.ensureAdminRequester(requesterId, requesterRole, 'cambiar roles');
         this.validateId(targetId);
         this.validateRole(rol);
         const target = await this.userRepository.findById(targetId);
@@ -98,13 +99,26 @@ class UserService {
         }
         return updatedUser;
     }
-    async setUserActive(id, activo) {
+    async setUserActive(id, activo, requesterId, requesterRole) {
+        await this.ensureAdminRequester(requesterId, requesterRole, 'cambiar el estado de usuarios');
         this.validateId(id);
         const updatedUser = await this.userRepository.setActive(id, activo);
         if (!updatedUser) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un usuario con identificador ${id}.`);
         }
         return updatedUser;
+    }
+    async ensureAdminRequester(requesterId, requesterRole, action) {
+        if (!requesterId ||
+            !UUID_PATTERN.test(requesterId) ||
+            requesterRole !== 'ADMIN') {
+            throw new domain_error_1.DomainError('FORBIDDEN', 'Se requiere una identidad autenticada con rol ADMIN.');
+        }
+        const requester = await this.userRepository.findById(requesterId);
+        if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
+            throw new domain_error_1.DomainError('FORBIDDEN', `El solicitante no está autorizado para ${action}.`);
+        }
+        return requester;
     }
     validateName(nombre) {
         if (typeof nombre !== 'string' || nombre.trim() === '') {

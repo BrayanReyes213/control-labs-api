@@ -9,6 +9,7 @@ export interface User extends ICreateUserDTO {
 export interface UserFilters {
   rol?: UserRole;
   activo?: boolean;
+  nombre?: string;
   email?: string;
 }
 

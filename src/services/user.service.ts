@@ -16,7 +16,17 @@ const MAX_EMAIL_LENGTH = 255;
 export class UserService {
   constructor(private readonly userRepository: UserRepository) {}
 
-  public async createUser(input: ICreateUserDTO): Promise<User> {
+  public async createUser(
+    input: ICreateUserDTO,
+    requesterId?: string,
+    requesterRole?: string
+  ): Promise<User> {
+    await this.ensureAdminRequester(
+      requesterId,
+      requesterRole,
+      'crear usuarios'
+    );
+
     this.validateName(input.nombre);
     const email = this.normalizeEmail(input.email);
     this.validateEmail(email);
@@ -42,9 +52,13 @@ export class UserService {
       this.validateRole(filters.rol);
     }
 
+    const nombre =
+      filters.nombre !== undefined ? filters.nombre.trim().toLowerCase() : '';
+
     return this.userRepository.findAll({
       rol: filters.rol,
       activo: filters.activo,
+      nombre: nombre === '' ? undefined : nombre,
       email:
         filters.email !== undefined
           ? this.normalizeEmail(filters.email)
@@ -64,8 +78,29 @@ export class UserService {
     return user;
   }
 
-  public async updateUser(id: string, input: IUpdateUserDTO): Promise<User> {
+  public async updateUser(
+    id: string,
+    input: IUpdateUserDTO,
+    requesterId?: string,
+    requesterRole?: string
+  ): Promise<User> {
     this.validateId(id);
+
+    if (!requesterId || !UUID_PATTERN.test(requesterId)) {
+      throw new DomainError(
+        'FORBIDDEN',
+        'Se requiere una identidad autenticada.'
+      );
+    }
+
+    if (requesterId.toLowerCase() !== id.toLowerCase()) {
+      await this.ensureAdminRequester(
+        requesterId,
+        requesterRole,
+        'editar otros usuarios'
+      );
+    }
+
     const currentUser = await this.userRepository.findById(id);
     if (!currentUser) {
       throw new DomainError(
@@ -117,24 +152,11 @@ export class UserService {
     targetId: string,
     rol: UserRole
   ): Promise<User> {
-    if (
-      !requesterId ||
-      !UUID_PATTERN.test(requesterId) ||
-      requesterRole !== 'ADMIN'
-    ) {
-      throw new DomainError(
-        'FORBIDDEN',
-        'Se requiere una identidad autenticada con rol ADMIN.'
-      );
-    }
-
-    const requester = await this.userRepository.findById(requesterId);
-    if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
-      throw new DomainError(
-        'FORBIDDEN',
-        'El solicitante no está autorizado para cambiar roles.'
-      );
-    }
+    await this.ensureAdminRequester(
+      requesterId,
+      requesterRole,
+      'cambiar roles'
+    );
 
     this.validateId(targetId);
     this.validateRole(rol);
@@ -157,7 +179,18 @@ export class UserService {
     return updatedUser;
   }
 
-  public async setUserActive(id: string, activo: boolean): Promise<User> {
+  public async setUserActive(
+    id: string,
+    activo: boolean,
+    requesterId?: string,
+    requesterRole?: string
+  ): Promise<User> {
+    await this.ensureAdminRequester(
+      requesterId,
+      requesterRole,
+      'cambiar el estado de usuarios'
+    );
+
     this.validateId(id);
     const updatedUser = await this.userRepository.setActive(id, activo);
     if (!updatedUser) {
@@ -167,6 +200,33 @@ export class UserService {
       );
     }
     return updatedUser;
+  }
+
+  private async ensureAdminRequester(
+    requesterId: string | undefined,
+    requesterRole: string | undefined,
+    action: string
+  ): Promise<User> {
+    if (
+      !requesterId ||
+      !UUID_PATTERN.test(requesterId) ||
+      requesterRole !== 'ADMIN'
+    ) {
+      throw new DomainError(
+        'FORBIDDEN',
+        'Se requiere una identidad autenticada con rol ADMIN.'
+      );
+    }
+
+    const requester = await this.userRepository.findById(requesterId);
+    if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
+      throw new DomainError(
+        'FORBIDDEN',
+        `El solicitante no está autorizado para ${action}.`
+      );
+    }
+
+    return requester;
   }
 
   private validateName(nombre: string): void {

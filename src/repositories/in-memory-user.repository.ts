@@ -18,13 +18,20 @@ export class InMemoryUserRepository implements UserRepository {
   }
 
   public async findAll(filters: UserFilters = {}): Promise<User[]> {
+    const normalizedNombre = filters.nombre?.toLowerCase();
     const normalizedEmail = filters.email?.toLowerCase();
     return Array.from(this.users.values())
       .filter(
         (user) =>
           (filters.rol === undefined || user.rol === filters.rol) &&
           (filters.activo === undefined || user.activo === filters.activo) &&
-          (!normalizedEmail || user.email.toLowerCase() === normalizedEmail)
+          (!normalizedNombre ||
+            user.nombre.toLowerCase().includes(normalizedNombre)) &&
+          (!normalizedEmail || user.email.toLowerCase().includes(normalizedEmail))
+      )
+      .sort(
+        (a, b) =>
+          b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
       )
       .map((user) => ({ ...user }));
   }

@@ -17,7 +17,11 @@ export class UserController {
     req: Request<Record<string, string>, unknown, ICreateUserDTO>,
     res: Response
   ): Promise<void> => {
-    const user = await userService.createUser(req.body);
+    const user = await userService.createUser(
+      req.body,
+      req.header('x-user-id'),
+      req.header('x-rol')
+    );
     res.status(201).json({ success: true, data: user });
   };
 
@@ -25,7 +29,7 @@ export class UserController {
     req: Request,
     res: Response
   ): Promise<void> => {
-    const { rol, activo, email } = req.query;
+    const { rol, activo, nombre, email } = req.query;
 
     if (
       rol !== undefined &&
@@ -48,6 +52,20 @@ export class UserController {
       );
     }
 
+    if (nombre !== undefined && typeof nombre !== 'string') {
+      throw new DomainError(
+        'VALIDATION_ERROR',
+        'El filtro nombre debe ser un texto.'
+      );
+    }
+
+    if (typeof nombre === 'string' && nombre.trim().length > 150) {
+      throw new DomainError(
+        'VALIDATION_ERROR',
+        'El filtro nombre no puede superar los 150 caracteres.'
+      );
+    }
+
     if (email !== undefined && typeof email !== 'string') {
       throw new DomainError(
         'VALIDATION_ERROR',
@@ -58,6 +76,7 @@ export class UserController {
     const filters: UserFilters = {
       rol: rol as UserRole | undefined,
       activo: activo === undefined ? undefined : activo === 'true',
+      nombre,
       email
     };
 
@@ -77,7 +96,12 @@ export class UserController {
     req: Request<{ id: string }, unknown, IUpdateUserDTO>,
     res: Response
   ): Promise<void> => {
-    const user = await userService.updateUser(req.params.id, req.body);
+    const user = await userService.updateUser(
+      req.params.id,
+      req.body,
+      req.header('x-user-id'),
+      req.header('x-rol')
+    );
     res.status(200).json({ success: true, data: user });
   };
 
@@ -85,7 +109,12 @@ export class UserController {
     req: Request<{ id: string }, unknown, IUpdateUserActiveDTO>,
     res: Response
   ): Promise<void> => {
-    const user = await userService.setUserActive(req.params.id, req.body.activo);
+    const user = await userService.setUserActive(
+      req.params.id,
+      req.body.activo,
+      req.header('x-user-id'),
+      req.header('x-rol')
+    );
     res.status(200).json({ success: true, data: user });
   };
 
