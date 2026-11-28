@@ -7,17 +7,33 @@ const ROOM_STATUSES = [
     'MANTENIMIENTO',
     'INACTIVO'
 ];
+const EQUIPMENT_TYPES = [
+    'COMPUTADOR',
+    'MOUSE',
+    'TECLADO',
+    'CARGADOR',
+    'TELEVISOR',
+    'CONTROL_TV'
+];
+const APPROVED_LOAN_STATUSES = [
+    'APROBADO_Y_FIRMADO'
+];
 const MAX_NAME_LENGTH = 100;
 const MAX_BLOCK_LENGTH = 50;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 class RoomService {
     roomRepository;
     equipmentRepository;
-    constructor(roomRepository, equipmentRepository) {
+    userRepository;
+    loanRepository;
+    constructor(roomRepository, equipmentRepository, userRepository, loanRepository) {
         this.roomRepository = roomRepository;
         this.equipmentRepository = equipmentRepository;
+        this.userRepository = userRepository;
+        this.loanRepository = loanRepository;
     }
-    async createRoom(input) {
+    async createRoom(input, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, ['ADMIN'], 'crear ambientes');
         this.validateName(input.nombre);
         this.validateBlock(input.bloque);
         this.validateCapacity(input.capacidadPcs);
@@ -48,9 +64,27 @@ class RoomService {
         if (!room) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un ambiente con identificador ${id}.`);
         }
-        return room;
+        const equipment = await this.equipmentRepository.findAll({ roomId: id });
+        const equiposPorTipo = EQUIPMENT_TYPES.reduce((counts, tipo) => {
+            counts[tipo] = 0;
+            return counts;
+        }, {});
+        for (const item of equipment) {
+            equiposPorTipo[item.tipo] += 1;
+        }
+        const loans = await this.loanRepository.findAll({
+            roomId: id,
+            estados: [...APPROVED_LOAN_STATUSES]
+        });
+        return {
+            ...room,
+            equiposPorTipo,
+            enPrestamo: loans.length > 0,
+            prestamoActivo: loans[0] ?? null
+        };
     }
-    async updateRoom(id, input) {
+    async updateRoom(id, input, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, ['ADMIN'], 'modificar ambientes');
         this.validateId(id);
         const currentRoom = await this.roomRepository.findById(id);
         if (!currentRoom) {
@@ -87,7 +121,8 @@ class RoomService {
         }
         return updatedRoom;
     }
-    async updateRoomStatus(id, estado) {
+    async updateRoomStatus(id, estado, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, ['ADMIN', 'GUARDA'], 'cambiar el estado de ambientes');
         this.validateId(id);
         this.validateStatus(estado);
         const updatedRoom = await this.roomRepository.updateStatus(id, estado);
@@ -95,6 +130,20 @@ class RoomService {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un ambiente con identificador ${id}.`);
         }
         return updatedRoom;
+    }
+    async ensureRequester(requesterId, requesterRole, allowedRoles, action) {
+        if (!requesterId ||
+            !UUID_PATTERN.test(requesterId) ||
+            !requesterRole ||
+            !allowedRoles.includes(requesterRole)) {
+            throw new domain_error_1.DomainError('FORBIDDEN', `Se requiere una identidad autenticada con rol ${allowedRoles.join(' o ')}.`);
+        }
+        const requester = await this.userRepository.findById(requesterId);
+        if (!requester ||
+            !requester.activo ||
+            !allowedRoles.includes(requester.rol)) {
+            throw new domain_error_1.DomainError('FORBIDDEN', `El solicitante no está autorizado para ${action}.`);
+        }
     }
     validateName(nombre) {
         if (typeof nombre !== 'string' || nombre.trim() === '') {

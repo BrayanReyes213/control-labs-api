@@ -10,7 +10,7 @@ const ROOM_STATUSES = [
 ];
 class RoomController {
     static createRoom = async (req, res) => {
-        const room = await container_1.roomService.createRoom(req.body);
+        const room = await container_1.roomService.createRoom(req.body, req.header('x-user-id'), req.header('x-rol'));
         res.status(201).json({ success: true, data: room });
     };
     static getRooms = async (req, res) => {
@@ -39,11 +39,11 @@ class RoomController {
         res.status(200).json({ success: true, data: room });
     };
     static updateRoom = async (req, res) => {
-        const room = await container_1.roomService.updateRoom(req.params.id, req.body);
+        const room = await container_1.roomService.updateRoom(req.params.id, req.body, req.header('x-user-id'), req.header('x-rol'));
         res.status(200).json({ success: true, data: room });
     };
     static updateRoomStatus = async (req, res) => {
-        const room = await container_1.roomService.updateRoomStatus(req.params.id, req.body.estado);
+        const room = await container_1.roomService.updateRoomStatus(req.params.id, req.body.estado, req.header('x-user-id'), req.header('x-rol'));
         res.status(200).json({ success: true, data: room });
     };
 }

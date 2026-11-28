@@ -20,7 +20,11 @@ export class RoomController {
     req: Request<Record<string, string>, unknown, ICreateRoomDTO>,
     res: Response
   ): Promise<void> => {
-    const room = await roomService.createRoom(req.body);
+    const room = await roomService.createRoom(
+      req.body,
+      req.header('x-user-id'),
+      req.header('x-rol')
+    );
     res.status(201).json({ success: true, data: room });
   };
 
@@ -77,7 +81,12 @@ export class RoomController {
     req: Request<{ id: string }, unknown, IUpdateRoomDTO>,
     res: Response
   ): Promise<void> => {
-    const room = await roomService.updateRoom(req.params.id, req.body);
+    const room = await roomService.updateRoom(
+      req.params.id,
+      req.body,
+      req.header('x-user-id'),
+      req.header('x-rol')
+    );
     res.status(200).json({ success: true, data: room });
   };
 
@@ -87,7 +96,9 @@ export class RoomController {
   ): Promise<void> => {
     const room = await roomService.updateRoomStatus(
       req.params.id,
-      req.body.estado
+      req.body.estado,
+      req.header('x-user-id'),
+      req.header('x-rol')
     );
     res.status(200).json({ success: true, data: room });
   };

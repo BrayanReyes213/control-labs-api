@@ -1,29 +1,67 @@
+import { EquipmentType } from '../dtos/equipment.dto';
 import { ICreateRoomDTO, IUpdateRoomDTO, RoomStatus } from '../dtos/room.dto';
+import { UserRole } from '../dtos/user.dto';
 import { DomainError } from '../errors/domain.error';
 import { EquipmentRepository } from '../repositories/equipment.repository';
+import {
+  Loan,
+  LoanRepository,
+  LoanStatus
+} from '../repositories/loan.repository';
 import {
   Room,
   RoomFilters,
   RoomRepository
 } from '../repositories/room.repository';
+import { UserRepository } from '../repositories/user.repository';
 
 const ROOM_STATUSES: readonly RoomStatus[] = [
   'OPERATIVO',
   'MANTENIMIENTO',
   'INACTIVO'
 ];
+const EQUIPMENT_TYPES: readonly EquipmentType[] = [
+  'COMPUTADOR',
+  'MOUSE',
+  'TECLADO',
+  'CARGADOR',
+  'TELEVISOR',
+  'CONTROL_TV'
+];
+const APPROVED_LOAN_STATUSES: readonly LoanStatus[] = [
+  'APROBADO_Y_FIRMADO'
+];
 const MAX_NAME_LENGTH = 100;
 const MAX_BLOCK_LENGTH = 50;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export interface RoomDetail extends Room {
+  equiposPorTipo: Record<EquipmentType, number>;
+  enPrestamo: boolean;
+  prestamoActivo: Loan | null;
+}
+
 export class RoomService {
   constructor(
     private readonly roomRepository: RoomRepository,
-    private readonly equipmentRepository: EquipmentRepository
+    private readonly equipmentRepository: EquipmentRepository,
+    private readonly userRepository: UserRepository,
+    private readonly loanRepository: LoanRepository
   ) {}
 
-  public async createRoom(input: ICreateRoomDTO): Promise<Room> {
+  public async createRoom(
+    input: ICreateRoomDTO,
+    requesterId?: string,
+    requesterRole?: string
+  ): Promise<Room> {
+    await this.ensureRequester(
+      requesterId,
+      requesterRole,
+      ['ADMIN'],
+      'crear ambientes'
+    );
+
     this.validateName(input.nombre);
     this.validateBlock(input.bloque);
     this.validateCapacity(input.capacidadPcs);
@@ -56,7 +94,7 @@ export class RoomService {
     });
   }
 
-  public async getRoomDetail(id: string): Promise<Room> {
+  public async getRoomDetail(id: string): Promise<RoomDetail> {
     this.validateId(id);
     const room = await this.roomRepository.findById(id);
     if (!room) {
@@ -65,10 +103,45 @@ export class RoomService {
         `No existe un ambiente con identificador ${id}.`
       );
     }
-    return room;
+
+    const equipment = await this.equipmentRepository.findAll({ roomId: id });
+    const equiposPorTipo = EQUIPMENT_TYPES.reduce(
+      (counts, tipo) => {
+        counts[tipo] = 0;
+        return counts;
+      },
+      {} as Record<EquipmentType, number>
+    );
+    for (const item of equipment) {
+      equiposPorTipo[item.tipo] += 1;
+    }
+
+    const loans = await this.loanRepository.findAll({
+      roomId: id,
+      estados: [...APPROVED_LOAN_STATUSES]
+    });
+
+    return {
+      ...room,
+      equiposPorTipo,
+      enPrestamo: loans.length > 0,
+      prestamoActivo: loans[0] ?? null
+    };
   }
 
-  public async updateRoom(id: string, input: IUpdateRoomDTO): Promise<Room> {
+  public async updateRoom(
+    id: string,
+    input: IUpdateRoomDTO,
+    requesterId?: string,
+    requesterRole?: string
+  ): Promise<Room> {
+    await this.ensureRequester(
+      requesterId,
+      requesterRole,
+      ['ADMIN'],
+      'modificar ambientes'
+    );
+
     this.validateId(id);
     const currentRoom = await this.roomRepository.findById(id);
     if (!currentRoom) {
@@ -130,8 +203,17 @@ export class RoomService {
 
   public async updateRoomStatus(
     id: string,
-    estado: RoomStatus
+    estado: RoomStatus,
+    requesterId?: string,
+    requesterRole?: string
   ): Promise<Room> {
+    await this.ensureRequester(
+      requesterId,
+      requesterRole,
+      ['ADMIN', 'GUARDA'],
+      'cambiar el estado de ambientes'
+    );
+
     this.validateId(id);
     this.validateStatus(estado);
     const updatedRoom = await this.roomRepository.updateStatus(id, estado);
@@ -142,6 +224,37 @@ export class RoomService {
       );
     }
     return updatedRoom;
+  }
+
+  private async ensureRequester(
+    requesterId: string | undefined,
+    requesterRole: string | undefined,
+    allowedRoles: readonly UserRole[],
+    action: string
+  ): Promise<void> {
+    if (
+      !requesterId ||
+      !UUID_PATTERN.test(requesterId) ||
+      !requesterRole ||
+      !allowedRoles.includes(requesterRole as UserRole)
+    ) {
+      throw new DomainError(
+        'FORBIDDEN',
+        `Se requiere una identidad autenticada con rol ${allowedRoles.join(' o ')}.`
+      );
+    }
+
+    const requester = await this.userRepository.findById(requesterId);
+    if (
+      !requester ||
+      !requester.activo ||
+      !allowedRoles.includes(requester.rol)
+    ) {
+      throw new DomainError(
+        'FORBIDDEN',
+        `El solicitante no está autorizado para ${action}.`
+      );
+    }
   }
 
   private validateName(nombre: string): void {
