@@ -33,14 +33,12 @@ const validateLoanPayload = (req, res, next) => {
 exports.validateLoanPayload = validateLoanPayload;
 const validateLoanIdParameter = (req, res, next) => {
     const { id } = req.params;
-    const isPositiveBigInt = /^[1-9]\d*$/.test(id) &&
-        id.length <= 19 &&
-        BigInt(id) <= 9223372036854775807n;
-    if (!isPositiveBigInt) {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(id)) {
         res.status(400).json({
             success: false,
             code: 'VALIDATION_ERROR',
-            error: 'El identificador del préstamo debe ser un entero positivo.'
+            error: 'El identificador del préstamo debe ser un UUID válido.'
         });
         return;
     }

@@ -1,12 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.authService = exports.equipmentService = exports.roomService = exports.userService = exports.loanService = void 0;
+exports.incidentService = exports.authService = exports.equipmentService = exports.roomService = exports.userService = exports.loanService = void 0;
 const prisma_1 = require("./db/prisma");
 const prisma_equipment_repository_1 = require("./repositories/prisma-equipment.repository");
+const prisma_incident_repository_1 = require("./repositories/prisma-incident.repository");
 const prisma_loan_repository_1 = require("./repositories/prisma-loan.repository");
 const prisma_room_repository_1 = require("./repositories/prisma-room.repository");
 const prisma_user_repository_1 = require("./repositories/prisma-user.repository");
 const equipment_service_1 = require("./services/equipment.service");
+const incident_service_1 = require("./services/incident.service");
 const loan_service_1 = require("./services/loan.service");
 const room_service_1 = require("./services/room.service");
 const user_service_1 = require("./services/user.service");
@@ -15,8 +17,10 @@ const loanRepository = new prisma_loan_repository_1.PrismaLoanRepository(prisma_
 const userRepository = new prisma_user_repository_1.PrismaUserRepository(prisma_1.prisma);
 const roomRepository = new prisma_room_repository_1.PrismaRoomRepository(prisma_1.prisma);
 const equipmentRepository = new prisma_equipment_repository_1.PrismaEquipmentRepository(prisma_1.prisma);
+const incidentRepository = new prisma_incident_repository_1.PrismaIncidentRepository(prisma_1.prisma);
 exports.loanService = new loan_service_1.LoanService(loanRepository, userRepository, roomRepository, equipmentRepository);
 exports.userService = new user_service_1.UserService(userRepository);
 exports.roomService = new room_service_1.RoomService(roomRepository, equipmentRepository, userRepository, loanRepository);
 exports.equipmentService = new equipment_service_1.EquipmentService(equipmentRepository, roomRepository, loanRepository, userRepository);
 exports.authService = new auth_service_1.AuthService(userRepository);
+exports.incidentService = new incident_service_1.IncidentService(incidentRepository, equipmentRepository, userRepository);

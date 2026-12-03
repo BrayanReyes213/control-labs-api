@@ -1,0 +1,13 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const incident_controller_1 = require("../controllers/incident.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
+const validateIncident_middleware_1 = require("../middlewares/validateIncident.middleware");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_1.authenticate);
+router.post('/', (0, auth_middleware_1.authorize)('ADMIN', 'GUARDA', 'INSTRUCTOR'), validateIncident_middleware_1.validateIncidentPayload, incident_controller_1.IncidentController.createIncident);
+router.get('/', (0, auth_middleware_1.authorize)('ADMIN', 'GUARDA', 'INSTRUCTOR'), validateIncident_middleware_1.validateIncidentFilters, incident_controller_1.IncidentController.getIncidents);
+router.get('/:id', (0, auth_middleware_1.authorize)('ADMIN', 'GUARDA', 'INSTRUCTOR'), validateIncident_middleware_1.validateIncidentIdParam, incident_controller_1.IncidentController.getIncidentById);
+router.patch('/:id/status', (0, auth_middleware_1.authorize)('ADMIN', 'GUARDA'), validateIncident_middleware_1.validateIncidentIdParam, validateIncident_middleware_1.validateIncidentStatusPayload, incident_controller_1.IncidentController.updateIncidentStatus);
+exports.default = router;

@@ -1,10 +1,12 @@
 import { prisma } from './db/prisma';
 import { InMemoryLoanRepository } from './repositories/in-memory-loan.repository';
 import { PrismaEquipmentRepository } from './repositories/prisma-equipment.repository';
+import { PrismaIncidentRepository } from './repositories/prisma-incident.repository';
 import { PrismaLoanRepository } from './repositories/prisma-loan.repository';
 import { PrismaRoomRepository } from './repositories/prisma-room.repository';
 import { PrismaUserRepository } from './repositories/prisma-user.repository';
 import { EquipmentService } from './services/equipment.service';
+import { IncidentService } from './services/incident.service';
 import { LoanService } from './services/loan.service';
 import { RoomService } from './services/room.service';
 import { UserService } from './services/user.service';
@@ -14,6 +16,7 @@ const loanRepository = new PrismaLoanRepository(prisma);
 const userRepository = new PrismaUserRepository(prisma);
 const roomRepository = new PrismaRoomRepository(prisma);
 const equipmentRepository = new PrismaEquipmentRepository(prisma);
+const incidentRepository = new PrismaIncidentRepository(prisma);
 
 export const loanService = new LoanService(
   loanRepository,
@@ -35,3 +38,8 @@ export const equipmentService = new EquipmentService(
   userRepository
 );
 export const authService = new AuthService(userRepository);
+export const incidentService = new IncidentService(
+  incidentRepository,
+  equipmentRepository,
+  userRepository
+);

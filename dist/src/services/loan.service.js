@@ -95,8 +95,9 @@ class LoanService {
         throw new domain_error_1.DomainError('CONFLICT', 'El préstamo ya fue aceptado y no puede aceptarse nuevamente.');
     }
     validateId(id) {
-        if (!/^[1-9]\d*$/.test(id)) {
-            throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El identificador del préstamo debe ser un entero positivo.');
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(id)) {
+            throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El identificador del préstamo debe ser un UUID válido.');
         }
     }
     isUuid(value) {

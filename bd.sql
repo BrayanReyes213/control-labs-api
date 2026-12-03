@@ -94,11 +94,25 @@ CREATE TABLE incidents (
 
   descripcion TEXT NOT NULL,
 
-  prioridad VARCHAR(10) NOT NULL CHECK (prioridad IN ('BAJA', 'MEDIA', 'ALTA')),
+  prioridad VARCHAR(10) NOT NULL CHECK (prioridad IN ('BAJA', 'MEDIA', 'ALTA', 'CRITICA')),
 
   estado VARCHAR(16) NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE', 'EN_PROCESO', 'RESUELTA')),
 
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  resolved_at TIMESTAMPTZ(6),
+
+  resolved_by UUID REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+
+  solucion TEXT,
+
+  CONSTRAINT incidents_resolution_consistency_check CHECK (
+
+    (estado = 'RESUELTA' AND resolved_at IS NOT NULL AND resolved_by IS NOT NULL)
+
+    OR (estado IN ('PENDIENTE', 'EN_PROCESO') AND resolved_at IS NULL AND resolved_by IS NULL)
+
+  )
 
 );
 
