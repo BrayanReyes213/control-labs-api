@@ -8,6 +8,7 @@ import { EquipmentService } from './services/equipment.service';
 import { LoanService } from './services/loan.service';
 import { RoomService } from './services/room.service';
 import { UserService } from './services/user.service';
+import { AuthService } from './services/auth.service';
 
 const loanRepository = new PrismaLoanRepository(prisma);
 const userRepository = new PrismaUserRepository(prisma);
@@ -32,3 +33,4 @@ export const equipmentService = new EquipmentService(
   roomRepository,
   loanRepository
 );
+export const authService = new AuthService(userRepository);

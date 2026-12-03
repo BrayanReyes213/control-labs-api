@@ -18,6 +18,8 @@ CREATE TABLE users (
 
   email VARCHAR(255) NOT NULL UNIQUE,
 
+  password_hash TEXT,
+
   nombre VARCHAR(150) NOT NULL,
 
   rol VARCHAR(20) NOT NULL CHECK (rol IN ('ADMIN', 'GUARDA', 'INSTRUCTOR')),

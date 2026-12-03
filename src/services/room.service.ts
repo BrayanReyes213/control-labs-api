@@ -1,6 +1,6 @@
 import { EquipmentType } from '../dtos/equipment.dto';
 import { ICreateRoomDTO, IUpdateRoomDTO, RoomStatus } from '../dtos/room.dto';
-import { UserRole } from '../dtos/user.dto';
+import type { UserRole } from '../auth/roles';
 import { DomainError } from '../errors/domain.error';
 import { EquipmentRepository } from '../repositories/equipment.repository';
 import {

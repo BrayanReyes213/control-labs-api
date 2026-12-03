@@ -1,12 +1,18 @@
 import { randomUUID } from 'crypto';
-import { ICreateUserDTO } from '../dtos/user.dto';
-import { User, UserFilters, UserRepository } from './user.repository';
+import {
+  AuthUser,
+  CreateUserRecord,
+  UpdateUserRecord,
+  User,
+  UserFilters,
+  UserRepository
+} from './user.repository';
 
 export class InMemoryUserRepository implements UserRepository {
-  private readonly users = new Map<string, User>();
+  private readonly users = new Map<string, AuthUser>();
 
-  public async create(input: ICreateUserDTO): Promise<User> {
-    const user: User = {
+  public async create(input: CreateUserRecord): Promise<User> {
+    const user: AuthUser = {
       ...input,
       email: input.email.toLowerCase(),
       id: randomUUID(),
@@ -14,7 +20,7 @@ export class InMemoryUserRepository implements UserRepository {
       createdAt: new Date().toISOString()
     };
     this.users.set(user.id, user);
-    return { ...user };
+    return this.toPublic(user);
   }
 
   public async findAll(filters: UserFilters = {}): Promise<User[]> {
@@ -33,15 +39,15 @@ export class InMemoryUserRepository implements UserRepository {
         (a, b) =>
           b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
       )
-      .map((user) => ({ ...user }));
+      .map((user) => this.toPublic(user));
   }
 
   public async findById(id: string): Promise<User | null> {
     const user = this.users.get(id);
-    return user ? { ...user } : null;
+    return user ? this.toPublic(user) : null;
   }
 
-  public async findByEmail(email: string): Promise<User | null> {
+  public async findByEmail(email: string): Promise<AuthUser | null> {
     const normalizedEmail = email.toLowerCase();
     const user = Array.from(this.users.values()).find(
       (candidate) => candidate.email.toLowerCase() === normalizedEmail
@@ -51,20 +57,20 @@ export class InMemoryUserRepository implements UserRepository {
 
   public async update(
     id: string,
-    changes: Partial<ICreateUserDTO>
+    changes: UpdateUserRecord
   ): Promise<User | null> {
     const user = this.users.get(id);
     if (!user) {
       return null;
     }
 
-    const updated: User = {
+    const updated: AuthUser = {
       ...user,
       ...changes,
       email: changes.email?.toLowerCase() ?? user.email
     };
     this.users.set(id, updated);
-    return { ...updated };
+    return this.toPublic(updated);
   }
 
   public async setActive(id: string, activo: boolean): Promise<User | null> {
@@ -73,11 +79,16 @@ export class InMemoryUserRepository implements UserRepository {
       return null;
     }
 
-    const updated: User = {
+    const updated: AuthUser = {
       ...user,
       activo
     };
     this.users.set(id, updated);
-    return { ...updated };
+    return this.toPublic(updated);
+  }
+
+  private toPublic(user: AuthUser): User {
+    const { passwordHash: _passwordHash, ...publicUser } = user;
+    return publicUser;
   }
 }

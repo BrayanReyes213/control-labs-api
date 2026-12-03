@@ -1,17 +1,22 @@
-import { ICreateUserDTO, IUpdateUserDTO, UserRole } from '../dtos/user.dto';
+import bcrypt from 'bcryptjs';
+import { isUserRole, type UserRole } from '../auth/roles';
+import { ICreateUserDTO, IUpdateUserDTO } from '../dtos/user.dto';
 import { DomainError } from '../errors/domain.error';
 import {
+  UpdateUserRecord,
   User,
   UserFilters,
   UserRepository
 } from '../repositories/user.repository';
 
-const USER_ROLES: readonly UserRole[] = ['ADMIN', 'GUARDA', 'INSTRUCTOR'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_NAME_LENGTH = 150;
 const MAX_EMAIL_LENGTH = 255;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72;
+const PASSWORD_SALT_ROUNDS = 10;
 
 export class UserService {
   constructor(private readonly userRepository: UserRepository) {}
@@ -31,6 +36,7 @@ export class UserService {
     const email = this.normalizeEmail(input.email);
     this.validateEmail(email);
     this.validateRole(input.rol);
+    this.validatePassword(input.password);
 
     const existingUser = await this.userRepository.findByEmail(email);
     if (existingUser) {
@@ -40,10 +46,16 @@ export class UserService {
       );
     }
 
+    const passwordHash = await bcrypt.hash(
+      input.password,
+      PASSWORD_SALT_ROUNDS
+    );
+
     return this.userRepository.create({
       nombre: input.nombre.trim(),
       email,
-      rol: input.rol
+      rol: input.rol,
+      passwordHash
     });
   }
 
@@ -109,7 +121,7 @@ export class UserService {
       );
     }
 
-    const changes: Partial<ICreateUserDTO> = {};
+    const changes: UpdateUserRecord = {};
 
     if (input.nombre !== undefined) {
       this.validateName(input.nombre);
@@ -259,8 +271,21 @@ export class UserService {
     }
   }
 
+  private validatePassword(password: string): void {
+    if (
+      typeof password !== 'string' ||
+      password.length < MIN_PASSWORD_LENGTH ||
+      password.length > MAX_PASSWORD_LENGTH
+    ) {
+      throw new DomainError(
+        'VALIDATION_ERROR',
+        `La contraseña debe tener entre ${MIN_PASSWORD_LENGTH} y ${MAX_PASSWORD_LENGTH} caracteres.`
+      );
+    }
+  }
+
   private validateRole(rol: UserRole): void {
-    if (!USER_ROLES.includes(rol)) {
+    if (!isUserRole(rol)) {
       throw new DomainError(
         'VALIDATION_ERROR',
         'El rol debe ser ADMIN, GUARDA o INSTRUCTOR.'

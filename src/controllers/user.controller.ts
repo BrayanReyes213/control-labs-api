@@ -1,16 +1,14 @@
 import { Request, Response } from 'express';
 import { userService } from '../container';
 import { DomainError } from '../errors/domain.error';
+import { isUserRole, type UserRole } from '../auth/roles';
 import {
   IChangeUserRoleDTO,
   ICreateUserDTO,
   IUpdateUserActiveDTO,
-  IUpdateUserDTO,
-  UserRole
+  IUpdateUserDTO
 } from '../dtos/user.dto';
 import { UserFilters } from '../repositories/user.repository';
-
-const USER_ROLES: readonly UserRole[] = ['ADMIN', 'GUARDA', 'INSTRUCTOR'];
 
 export class UserController {
   public static createUser = async (
@@ -31,10 +29,7 @@ export class UserController {
   ): Promise<void> => {
     const { rol, activo, nombre, email } = req.query;
 
-    if (
-      rol !== undefined &&
-      (typeof rol !== 'string' || !USER_ROLES.includes(rol as UserRole))
-    ) {
+    if (rol !== undefined && !isUserRole(rol)) {
       throw new DomainError(
         'VALIDATION_ERROR',
         'El filtro rol debe ser ADMIN, GUARDA o INSTRUCTOR.'

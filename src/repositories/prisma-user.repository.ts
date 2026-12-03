@@ -1,10 +1,17 @@
 import { Prisma, PrismaClient, User as PrismaUser } from '@prisma/client';
-import { ICreateUserDTO, UserRole } from '../dtos/user.dto';
+import { isUserRole, type UserRole } from '../auth/roles';
 import { DomainError } from '../errors/domain.error';
-import { User, UserFilters, UserRepository } from './user.repository';
+import {
+  AuthUser,
+  CreateUserRecord,
+  UpdateUserRecord,
+  User,
+  UserFilters,
+  UserRepository
+} from './user.repository';
 
 const toUserRole = (value: string): UserRole => {
-  if (value === 'ADMIN' || value === 'GUARDA' || value === 'INSTRUCTOR') {
+  if (isUserRole(value)) {
     return value;
   }
   throw new Error(`Rol de usuario no reconocido en la base de datos: ${value}`);
@@ -13,13 +20,14 @@ const toUserRole = (value: string): UserRole => {
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly database: PrismaClient) {}
 
-  public async create(input: ICreateUserDTO): Promise<User> {
+  public async create(input: CreateUserRecord): Promise<User> {
     try {
       const user = await this.database.user.create({
         data: {
           nombre: input.nombre,
           email: input.email,
-          rol: input.rol
+          rol: input.rol,
+          passwordHash: input.passwordHash
         }
       });
       return this.toDomain(user);
@@ -68,14 +76,14 @@ export class PrismaUserRepository implements UserRepository {
     return user ? this.toDomain(user) : null;
   }
 
-  public async findByEmail(email: string): Promise<User | null> {
+  public async findByEmail(email: string): Promise<AuthUser | null> {
     const user = await this.database.user.findUnique({ where: { email } });
-    return user ? this.toDomain(user) : null;
+    return user ? this.toAuthUser(user) : null;
   }
 
   public async update(
     id: string,
-    changes: Partial<ICreateUserDTO>
+    changes: UpdateUserRecord
   ): Promise<User | null> {
     try {
       const user = await this.database.user.update({
@@ -142,6 +150,13 @@ export class PrismaUserRepository implements UserRepository {
       rol: toUserRole(user.rol),
       activo: user.activo,
       createdAt: user.createdAt.toISOString()
+    };
+  }
+
+  private toAuthUser(user: PrismaUser): AuthUser {
+    return {
+      ...this.toDomain(user),
+      passwordHash: user.passwordHash
     };
   }
 }

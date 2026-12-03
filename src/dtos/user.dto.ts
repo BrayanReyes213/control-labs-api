@@ -1,9 +1,10 @@
-export type UserRole = 'ADMIN' | 'GUARDA' | 'INSTRUCTOR';
+import type { UserRole } from '../auth/roles';
 
 export interface ICreateUserDTO {
   nombre: string;
   email: string;
   rol: UserRole;
+  password: string;
 }
 
 export interface IUpdateUserDTO {

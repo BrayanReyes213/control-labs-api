@@ -1,9 +1,29 @@
-import { ICreateUserDTO, UserRole } from '../dtos/user.dto';
+import type { UserRole } from '../auth/roles';
 
-export interface User extends ICreateUserDTO {
+export interface User {
   id: string;
+  nombre: string;
+  email: string;
+  rol: UserRole;
   activo: boolean;
   createdAt: string;
+}
+
+export interface AuthUser extends User {
+  passwordHash: string | null;
+}
+
+export interface CreateUserRecord {
+  nombre: string;
+  email: string;
+  rol: UserRole;
+  passwordHash: string;
+}
+
+export interface UpdateUserRecord {
+  nombre?: string;
+  email?: string;
+  rol?: UserRole;
 }
 
 export interface UserFilters {
@@ -14,10 +34,10 @@ export interface UserFilters {
 }
 
 export interface UserRepository {
-  create(input: ICreateUserDTO): Promise<User>;
+  create(input: CreateUserRecord): Promise<User>;
   findAll(filters?: UserFilters): Promise<User[]>;
   findById(id: string): Promise<User | null>;
-  findByEmail(email: string): Promise<User | null>;
-  update(id: string, changes: Partial<ICreateUserDTO>): Promise<User | null>;
+  findByEmail(email: string): Promise<AuthUser | null>;
+  update(id: string, changes: UpdateUserRecord): Promise<User | null>;
   setActive(id: string, activo: boolean): Promise<User | null>;
 }

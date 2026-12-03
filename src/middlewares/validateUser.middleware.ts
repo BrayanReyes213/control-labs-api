@@ -1,12 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { ICreateUserDTO, UserRole } from '../dtos/user.dto';
+import { isUserRole, type UserRole } from '../auth/roles';
+import { ICreateUserDTO } from '../dtos/user.dto';
 
-const USER_ROLES: readonly UserRole[] = ['ADMIN', 'GUARDA', 'INSTRUCTOR'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CREATE_FIELDS = new Set(['nombre', 'email', 'rol']);
+const CREATE_FIELDS = new Set(['nombre', 'email', 'rol', 'password']);
 const UPDATE_FIELDS = new Set(['nombre', 'email']);
 const MAX_NAME_LENGTH = 150;
 const MAX_EMAIL_LENGTH = 255;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72;
 
 const isName = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -18,8 +20,10 @@ const isEmail = (value: unknown): value is string =>
   value.trim().length <= MAX_EMAIL_LENGTH &&
   EMAIL_PATTERN.test(value.trim());
 
-const isUserRole = (value: unknown): value is UserRole =>
-  typeof value === 'string' && USER_ROLES.includes(value as UserRole);
+const isPassword = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length >= MIN_PASSWORD_LENGTH &&
+  value.length <= MAX_PASSWORD_LENGTH;
 
 const isCreateUserDTO = (value: unknown): value is ICreateUserDTO => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -31,7 +35,8 @@ const isCreateUserDTO = (value: unknown): value is ICreateUserDTO => {
     Object.keys(user).every((key) => CREATE_FIELDS.has(key)) &&
     isName(user.nombre) &&
     isEmail(user.email) &&
-    isUserRole(user.rol)
+    isUserRole(user.rol) &&
+    isPassword(user.password)
   );
 };
 
