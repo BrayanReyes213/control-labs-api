@@ -1,11 +1,11 @@
-import { ICreateLoanDTO } from '../dtos/loan.dto';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dto';
 import { Loan, LoanFilters, LoanRepository, LoanStatus } from './loan.repository';
 
 export class InMemoryLoanRepository implements LoanRepository {
   private readonly loans = new Map<string, Loan>();
   private nextId = 1;
 
-  public async create(input: ICreateLoanDTO): Promise<Loan> {
+  public async create(input: ICreateLoanRequestDTO): Promise<Loan> {
     const loan: Loan = {
       ...input,
       id: String(this.nextId++),
@@ -55,5 +55,10 @@ export class InMemoryLoanRepository implements LoanRepository {
     };
     this.loans.set(id, updated);
     return { ...updated };
+  }
+
+  public async isActiveInstructor(id: string): Promise<boolean> {
+    // In this in-memory implementation, we assume all instructors are active.
+    return true;
   }
 }

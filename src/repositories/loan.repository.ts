@@ -1,8 +1,8 @@
-import { ICreateLoanDTO } from '../dtos/loan.dto';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dto';
 
 export type LoanStatus = 'PENDIENTE_APROBACION' | 'APROBADO_Y_FIRMADO';
 
-export interface Loan extends ICreateLoanDTO {
+export interface Loan extends ICreateLoanRequestDTO {
   id: string;
   estado: LoanStatus;
   createdAt: string;
@@ -11,11 +11,14 @@ export interface Loan extends ICreateLoanDTO {
 
 export interface LoanFilters {
   roomId?: string;
-  estados?: LoanStatus[];
+  instructorId?: string;
+  guardaId?: string;
+ estados?: LoanStatus[];
 }
 
 export interface LoanRepository {
-  create(input: ICreateLoanDTO): Promise<Loan>;
+  isActiveInstructor(id: string): Promise<boolean>;
+  create(input: ICreateLoanRequestDTO): Promise<Loan>;
   findAll(filters?: LoanFilters): Promise<Loan[]>;
   findById(id: string): Promise<Loan | null>;
   updateStatus(

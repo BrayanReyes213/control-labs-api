@@ -1,4 +1,4 @@
-import { ICreateLoanDTO } from '../dtos/loan.dto';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dto';
 import { DomainError } from '../errors/domain.error';
 import { EquipmentRepository } from '../repositories/equipment.repository';
 import {
@@ -17,7 +17,7 @@ export class LoanService {
     private readonly equipmentRepository: EquipmentRepository
   ) {}
 
-  public async createLoan(input: ICreateLoanDTO): Promise<Loan> {
+  public async createLoan(input: ICreateLoanRequestDTO): Promise<Loan> {
     if (!Number.isInteger(input.numeroPc) || input.numeroPc <= 0) {
       throw new DomainError(
         'VALIDATION_ERROR',
@@ -82,7 +82,12 @@ export class LoanService {
         'No hay suficientes computadores operativos en el ambiente.'
       );
     }
-
+if (!(await this.loanRepository.isActiveInstructor(input.instructorId))) {
+  throw new DomainError(
+    'VALIDATION_ERROR',
+    'El instructor seleccionado no existe o no está activo.'
+  );
+  }
     return this.loanRepository.create({
       roomId,
       instructorId,
@@ -103,7 +108,11 @@ export class LoanService {
     });
   }
 
-  public async getLoanDetail(id: string): Promise<Loan> {
+  public async getLoanDetail(
+    id: string,
+    ownership: Pick<LoanFilters, 'instructorId' | 'guardaId'> = {}
+  ): Promise<Loan> {
+    
     this.validateId(id);
     const loan = await this.loanRepository.findById(id);
     if (!loan) {
@@ -112,10 +121,16 @@ export class LoanService {
         `No existe un préstamo con identificador ${id}.`
       );
     }
+    if (
+        (ownership.instructorId && loan.instructorId !== ownership.instructorId) ||
+        (ownership.guardaId && loan.guardaId !== ownership.guardaId)
+      ) {
+        throw new DomainError('FORBIDDEN', 'No tienes permiso para consultar este préstamo.');
+      }
     return loan;
   }
 
-  public async acceptLoan(id: string): Promise<Loan> {
+  public async acceptLoan(id: string, instructorId: string): Promise<Loan> {
     this.validateId(id);
     const updatedLoan = await this.loanRepository.updateStatus(
       id,
@@ -132,6 +147,9 @@ export class LoanService {
         'NOT_FOUND',
         `No existe un préstamo con identificador ${id}.`
       );
+    }
+    if (currentLoan.instructorId !== instructorId) {
+      throw new DomainError('FORBIDDEN', 'No tienes permiso para aceptar este préstamo.');
     }
     throw new DomainError(
       'CONFLICT',

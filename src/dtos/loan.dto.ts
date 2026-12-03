@@ -1,4 +1,4 @@
-export interface ICreateLoanDTO {
+export interface ICreateLoanRequestDTO {
   roomId: string;
   instructorId: string;
   guardaId: string;
