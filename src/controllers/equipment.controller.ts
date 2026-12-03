@@ -30,7 +30,11 @@ export class EquipmentController {
     req: Request<Record<string, string>, unknown, ICreateEquipmentDTO>,
     res: Response
   ): Promise<void> => {
-    const equipment = await equipmentService.createEquipment(req.body);
+    const equipment = await equipmentService.createEquipment(
+      req.body,
+      req.user?.id,
+      req.user?.rol
+    );
     res.status(201).json({ success: true, data: equipment });
   };
 
@@ -105,7 +109,9 @@ export class EquipmentController {
   ): Promise<void> => {
     const equipment = await equipmentService.updateEquipment(
       req.params.id,
-      req.body
+      req.body,
+      req.user?.id,
+      req.user?.rol
     );
     res.status(200).json({ success: true, data: equipment });
   };
@@ -116,7 +122,9 @@ export class EquipmentController {
   ): Promise<void> => {
     const equipment = await equipmentService.updateEquipmentStatus(
       req.params.id,
-      req.body.estado
+      req.body.estado,
+      req.user?.id,
+      req.user?.rol
     );
     res.status(200).json({ success: true, data: equipment });
   };
@@ -127,7 +135,9 @@ export class EquipmentController {
   ): Promise<void> => {
     const equipment = await equipmentService.moveEquipment(
       req.params.id,
-      req.body.roomId
+      req.body.roomId,
+      req.user?.id,
+      req.user?.rol
     );
     res.status(200).json({ success: true, data: equipment });
   };

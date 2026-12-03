@@ -13,6 +13,7 @@ import {
 } from '../repositories/equipment.repository';
 import { LoanRepository, LoanStatus } from '../repositories/loan.repository';
 import { RoomRepository } from '../repositories/room.repository';
+import { UserRepository } from '../repositories/user.repository';
 
 const EQUIPMENT_TYPES: readonly EquipmentType[] = [
   'COMPUTADOR',
@@ -41,12 +42,17 @@ export class EquipmentService {
   constructor(
     private readonly equipmentRepository: EquipmentRepository,
     private readonly roomRepository: RoomRepository,
-    private readonly loanRepository: LoanRepository
+    private readonly loanRepository: LoanRepository,
+    private readonly userRepository: UserRepository
   ) {}
 
   public async createEquipment(
-    input: ICreateEquipmentDTO
+    input: ICreateEquipmentDTO,
+    requesterId?: string,
+    requesterRole?: string
   ): Promise<Equipment> {
+    await this.ensureRequester(requesterId, requesterRole, 'crear equipos');
+
     this.validatePlate(input.placaSena);
     this.validateCode(input.codigoActivo);
     this.validateType(input.tipo);
@@ -121,8 +127,12 @@ export class EquipmentService {
 
   public async updateEquipment(
     id: string,
-    input: IUpdateEquipmentDTO
+    input: IUpdateEquipmentDTO,
+    requesterId?: string,
+    requesterRole?: string
   ): Promise<Equipment> {
+    await this.ensureRequester(requesterId, requesterRole, 'modificar equipos');
+
     this.validateId(id);
     const currentEquipment = await this.equipmentRepository.findById(id);
     if (!currentEquipment) {
@@ -192,8 +202,16 @@ export class EquipmentService {
 
   public async updateEquipmentStatus(
     id: string,
-    estado: EquipmentStatus
+    estado: EquipmentStatus,
+    requesterId?: string,
+    requesterRole?: string
   ): Promise<Equipment> {
+    await this.ensureRequester(
+      requesterId,
+      requesterRole,
+      'cambiar el estado de equipos'
+    );
+
     this.validateId(id);
     this.validateStatus(estado);
     const equipment = await this.equipmentRepository.findById(id);
@@ -219,8 +237,16 @@ export class EquipmentService {
 
   public async moveEquipment(
     id: string,
-    roomId: string
+    roomId: string,
+    requesterId?: string,
+    requesterRole?: string
   ): Promise<Equipment> {
+    await this.ensureRequester(
+      requesterId,
+      requesterRole,
+      'trasladar equipos'
+    );
+
     this.validateId(id);
     this.validateId(roomId);
 
@@ -255,6 +281,31 @@ export class EquipmentService {
       );
     }
     return movedEquipment;
+  }
+
+  private async ensureRequester(
+    requesterId: string | undefined,
+    requesterRole: string | undefined,
+    action: string
+  ): Promise<void> {
+    if (
+      !requesterId ||
+      !UUID_PATTERN.test(requesterId) ||
+      requesterRole !== 'ADMIN'
+    ) {
+      throw new DomainError(
+        'FORBIDDEN',
+        `Se requiere una identidad autenticada con rol ADMIN para ${action}.`
+      );
+    }
+
+    const requester = await this.userRepository.findById(requesterId);
+    if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
+      throw new DomainError(
+        'FORBIDDEN',
+        `El solicitante no está autorizado para ${action}.`
+      );
+    }
   }
 
   private async ensureAvailableRoom(

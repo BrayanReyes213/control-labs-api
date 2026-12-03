@@ -22,8 +22,8 @@ export class RoomController {
   ): Promise<void> => {
     const room = await roomService.createRoom(
       req.body,
-      req.header('x-user-id'),
-      req.header('x-rol')
+      req.user?.id,
+      req.user?.rol
     );
     res.status(201).json({ success: true, data: room });
   };
@@ -84,8 +84,8 @@ export class RoomController {
     const room = await roomService.updateRoom(
       req.params.id,
       req.body,
-      req.header('x-user-id'),
-      req.header('x-rol')
+      req.user?.id,
+      req.user?.rol
     );
     res.status(200).json({ success: true, data: room });
   };
@@ -97,8 +97,8 @@ export class RoomController {
     const room = await roomService.updateRoomStatus(
       req.params.id,
       req.body.estado,
-      req.header('x-user-id'),
-      req.header('x-rol')
+      req.user?.id,
+      req.user?.rol
     );
     res.status(200).json({ success: true, data: room });
   };

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { EquipmentController } from '../controllers/equipment.controller';
+import { authenticate, authorize } from '../middlewares/auth.middleware';
 import {
   validateEquipmentFilters,
   validateEquipmentIdParam,
@@ -11,7 +12,14 @@ import {
 
 const router = Router();
 
-router.post('/', validateEquipmentPayload, EquipmentController.createEquipment);
+router.use(authenticate);
+
+router.post(
+  '/',
+  authorize('ADMIN'),
+  validateEquipmentPayload,
+  EquipmentController.createEquipment
+);
 router.get('/', validateEquipmentFilters, EquipmentController.getEquipments);
 router.get(
   '/:id',
@@ -20,18 +28,21 @@ router.get(
 );
 router.patch(
   '/:id/status',
+  authorize('ADMIN'),
   validateEquipmentIdParam,
   validateEquipmentStatusPayload,
   EquipmentController.updateEquipmentStatus
 );
 router.patch(
   '/:id/move',
+  authorize('ADMIN'),
   validateEquipmentIdParam,
   validateEquipmentMovePayload,
   EquipmentController.moveEquipment
 );
 router.patch(
   '/:id',
+  authorize('ADMIN'),
   validateEquipmentIdParam,
   validateEquipmentUpdatePayload,
   EquipmentController.updateEquipment
