@@ -18,7 +18,7 @@ const EQUIPMENT_STATUSES = [
 ];
 class EquipmentController {
     static createEquipment = async (req, res) => {
-        const equipment = await container_1.equipmentService.createEquipment(req.body);
+        const equipment = await container_1.equipmentService.createEquipment(req.body, req.user?.id, req.user?.rol);
         res.status(201).json({ success: true, data: equipment });
     };
     static getEquipments = async (req, res) => {
@@ -57,15 +57,15 @@ class EquipmentController {
         res.status(200).json({ success: true, data: equipment });
     };
     static updateEquipment = async (req, res) => {
-        const equipment = await container_1.equipmentService.updateEquipment(req.params.id, req.body);
+        const equipment = await container_1.equipmentService.updateEquipment(req.params.id, req.body, req.user?.id, req.user?.rol);
         res.status(200).json({ success: true, data: equipment });
     };
     static updateEquipmentStatus = async (req, res) => {
-        const equipment = await container_1.equipmentService.updateEquipmentStatus(req.params.id, req.body.estado);
+        const equipment = await container_1.equipmentService.updateEquipmentStatus(req.params.id, req.body.estado, req.user?.id, req.user?.rol);
         res.status(200).json({ success: true, data: equipment });
     };
     static moveEquipment = async (req, res) => {
-        const equipment = await container_1.equipmentService.moveEquipment(req.params.id, req.body.roomId);
+        const equipment = await container_1.equipmentService.moveEquipment(req.params.id, req.body.roomId, req.user?.id, req.user?.rol);
         res.status(200).json({ success: true, data: equipment });
     };
 }

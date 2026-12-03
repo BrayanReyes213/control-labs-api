@@ -43,5 +43,9 @@ class InMemoryLoanRepository {
         this.loans.set(id, updated);
         return { ...updated };
     }
+    async isActiveInstructor(id) {
+        // In this in-memory implementation, we assume all instructors are active.
+        return true;
+    }
 }
 exports.InMemoryLoanRepository = InMemoryLoanRepository;

@@ -2,11 +2,13 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const room_controller_1 = require("../controllers/room.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
 const validateRoom_middleware_1 = require("../middlewares/validateRoom.middleware");
 const router = (0, express_1.Router)();
-router.post('/', validateRoom_middleware_1.validateRoomPayload, room_controller_1.RoomController.createRoom);
+router.use(auth_middleware_1.authenticate);
+router.post('/', (0, auth_middleware_1.authorize)('ADMIN'), validateRoom_middleware_1.validateRoomPayload, room_controller_1.RoomController.createRoom);
 router.get('/', validateRoom_middleware_1.validateRoomFilters, room_controller_1.RoomController.getRooms);
 router.get('/:id', validateRoom_middleware_1.validateRoomIdParam, room_controller_1.RoomController.getRoomById);
-router.patch('/:id/status', validateRoom_middleware_1.validateRoomIdParam, validateRoom_middleware_1.validateRoomStatusPayload, room_controller_1.RoomController.updateRoomStatus);
-router.patch('/:id', validateRoom_middleware_1.validateRoomIdParam, validateRoom_middleware_1.validateRoomUpdatePayload, room_controller_1.RoomController.updateRoom);
+router.patch('/:id/status', (0, auth_middleware_1.authorize)('ADMIN', 'GUARDA'), validateRoom_middleware_1.validateRoomIdParam, validateRoom_middleware_1.validateRoomStatusPayload, room_controller_1.RoomController.updateRoomStatus);
+router.patch('/:id', (0, auth_middleware_1.authorize)('ADMIN'), validateRoom_middleware_1.validateRoomIdParam, validateRoom_middleware_1.validateRoomUpdatePayload, room_controller_1.RoomController.updateRoom);
 exports.default = router;

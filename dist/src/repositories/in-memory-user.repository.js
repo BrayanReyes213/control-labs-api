@@ -13,7 +13,7 @@ class InMemoryUserRepository {
             createdAt: new Date().toISOString()
         };
         this.users.set(user.id, user);
-        return { ...user };
+        return this.toPublic(user);
     }
     async findAll(filters = {}) {
         const normalizedNombre = filters.nombre?.toLowerCase();
@@ -25,11 +25,11 @@ class InMemoryUserRepository {
                 user.nombre.toLowerCase().includes(normalizedNombre)) &&
             (!normalizedEmail || user.email.toLowerCase().includes(normalizedEmail)))
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
-            .map((user) => ({ ...user }));
+            .map((user) => this.toPublic(user));
     }
     async findById(id) {
         const user = this.users.get(id);
-        return user ? { ...user } : null;
+        return user ? this.toPublic(user) : null;
     }
     async findByEmail(email) {
         const normalizedEmail = email.toLowerCase();
@@ -47,7 +47,7 @@ class InMemoryUserRepository {
             email: changes.email?.toLowerCase() ?? user.email
         };
         this.users.set(id, updated);
-        return { ...updated };
+        return this.toPublic(updated);
     }
     async setActive(id, activo) {
         const user = this.users.get(id);
@@ -59,7 +59,11 @@ class InMemoryUserRepository {
             activo
         };
         this.users.set(id, updated);
-        return { ...updated };
+        return this.toPublic(updated);
+    }
+    toPublic(user) {
+        const { passwordHash: _passwordHash, ...publicUser } = user;
+        return publicUser;
     }
 }
 exports.InMemoryUserRepository = InMemoryUserRepository;

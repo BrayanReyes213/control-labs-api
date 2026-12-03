@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.UserController = void 0;
 const container_1 = require("../container");
 const domain_error_1 = require("../errors/domain.error");
-const USER_ROLES = ['ADMIN', 'GUARDA', 'INSTRUCTOR'];
+const roles_1 = require("../auth/roles");
 class UserController {
     static createUser = async (req, res) => {
         const user = await container_1.userService.createUser(req.body, req.header('x-user-id'), req.header('x-rol'));
@@ -11,8 +11,7 @@ class UserController {
     };
     static getUsers = async (req, res) => {
         const { rol, activo, nombre, email } = req.query;
-        if (rol !== undefined &&
-            (typeof rol !== 'string' || !USER_ROLES.includes(rol))) {
+        if (rol !== undefined && !(0, roles_1.isUserRole)(rol)) {
             throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El filtro rol debe ser ADMIN, GUARDA o INSTRUCTOR.');
         }
         if (activo !== undefined &&

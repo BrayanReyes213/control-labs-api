@@ -2,12 +2,14 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const equipment_controller_1 = require("../controllers/equipment.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
 const validateEquipment_middleware_1 = require("../middlewares/validateEquipment.middleware");
 const router = (0, express_1.Router)();
-router.post('/', validateEquipment_middleware_1.validateEquipmentPayload, equipment_controller_1.EquipmentController.createEquipment);
+router.use(auth_middleware_1.authenticate);
+router.post('/', (0, auth_middleware_1.authorize)('ADMIN'), validateEquipment_middleware_1.validateEquipmentPayload, equipment_controller_1.EquipmentController.createEquipment);
 router.get('/', validateEquipment_middleware_1.validateEquipmentFilters, equipment_controller_1.EquipmentController.getEquipments);
 router.get('/:id', validateEquipment_middleware_1.validateEquipmentIdParam, equipment_controller_1.EquipmentController.getEquipmentById);
-router.patch('/:id/status', validateEquipment_middleware_1.validateEquipmentIdParam, validateEquipment_middleware_1.validateEquipmentStatusPayload, equipment_controller_1.EquipmentController.updateEquipmentStatus);
-router.patch('/:id/move', validateEquipment_middleware_1.validateEquipmentIdParam, validateEquipment_middleware_1.validateEquipmentMovePayload, equipment_controller_1.EquipmentController.moveEquipment);
-router.patch('/:id', validateEquipment_middleware_1.validateEquipmentIdParam, validateEquipment_middleware_1.validateEquipmentUpdatePayload, equipment_controller_1.EquipmentController.updateEquipment);
+router.patch('/:id/status', (0, auth_middleware_1.authorize)('ADMIN'), validateEquipment_middleware_1.validateEquipmentIdParam, validateEquipment_middleware_1.validateEquipmentStatusPayload, equipment_controller_1.EquipmentController.updateEquipmentStatus);
+router.patch('/:id/move', (0, auth_middleware_1.authorize)('ADMIN'), validateEquipment_middleware_1.validateEquipmentIdParam, validateEquipment_middleware_1.validateEquipmentMovePayload, equipment_controller_1.EquipmentController.moveEquipment);
+router.patch('/:id', (0, auth_middleware_1.authorize)('ADMIN'), validateEquipment_middleware_1.validateEquipmentIdParam, validateEquipment_middleware_1.validateEquipmentUpdatePayload, equipment_controller_1.EquipmentController.updateEquipment);
 exports.default = router;

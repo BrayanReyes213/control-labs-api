@@ -6,7 +6,8 @@ const domainErrorStatus = {
     VALIDATION_ERROR: 400,
     NOT_FOUND: 404,
     CONFLICT: 409,
-    FORBIDDEN: 403
+    FORBIDDEN: 403,
+    UNAUTHORIZED: 401
 };
 const globalErrorHandler = (err, _req, res, next) => {
     if (res.headersSent) {

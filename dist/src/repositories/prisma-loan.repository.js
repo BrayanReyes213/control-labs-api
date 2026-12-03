@@ -38,10 +38,19 @@ class PrismaLoanRepository {
             throw error;
         }
     }
+    async isActiveInstructor(id) {
+        const instructor = await this.database.user.findFirst({
+            where: { id, rol: 'INSTRUCTOR', activo: true },
+            select: { id: true }
+        });
+        return instructor !== null;
+    }
     async findAll(filters = {}) {
         const loans = await this.database.loan.findMany({
             where: {
                 roomId: filters.roomId,
+                ...(filters.instructorId ? { instructorId: filters.instructorId } : {}),
+                ...(filters.guardaId ? { guardaId: filters.guardaId } : {}),
                 estado: filters.estados && filters.estados.length > 0
                     ? { in: filters.estados }
                     : undefined

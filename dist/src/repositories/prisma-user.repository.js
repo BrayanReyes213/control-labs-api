@@ -2,9 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PrismaUserRepository = void 0;
 const client_1 = require("@prisma/client");
+const roles_1 = require("../auth/roles");
 const domain_error_1 = require("../errors/domain.error");
 const toUserRole = (value) => {
-    if (value === 'ADMIN' || value === 'GUARDA' || value === 'INSTRUCTOR') {
+    if ((0, roles_1.isUserRole)(value)) {
         return value;
     }
     throw new Error(`Rol de usuario no reconocido en la base de datos: ${value}`);
@@ -20,7 +21,8 @@ class PrismaUserRepository {
                 data: {
                     nombre: input.nombre,
                     email: input.email,
-                    rol: input.rol
+                    rol: input.rol,
+                    passwordHash: input.passwordHash
                 }
             });
             return this.toDomain(user);
@@ -59,7 +61,7 @@ class PrismaUserRepository {
     }
     async findByEmail(email) {
         const user = await this.database.user.findUnique({ where: { email } });
-        return user ? this.toDomain(user) : null;
+        return user ? this.toAuthUser(user) : null;
     }
     async update(id, changes) {
         try {
@@ -113,6 +115,12 @@ class PrismaUserRepository {
             rol: toUserRole(user.rol),
             activo: user.activo,
             createdAt: user.createdAt.toISOString()
+        };
+    }
+    toAuthUser(user) {
+        return {
+            ...this.toDomain(user),
+            passwordHash: user.passwordHash
         };
     }
 }

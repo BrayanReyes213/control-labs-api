@@ -1,19 +1,23 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.validateUserRolePayload = exports.validateUserActivePayload = exports.validateUserUpdatePayload = exports.validateUserPayload = void 0;
-const USER_ROLES = ['ADMIN', 'GUARDA', 'INSTRUCTOR'];
+const roles_1 = require("../auth/roles");
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CREATE_FIELDS = new Set(['nombre', 'email', 'rol']);
+const CREATE_FIELDS = new Set(['nombre', 'email', 'rol', 'password']);
 const UPDATE_FIELDS = new Set(['nombre', 'email']);
 const MAX_NAME_LENGTH = 150;
 const MAX_EMAIL_LENGTH = 255;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72;
 const isName = (value) => typeof value === 'string' &&
     value.trim() !== '' &&
     value.trim().length <= MAX_NAME_LENGTH;
 const isEmail = (value) => typeof value === 'string' &&
     value.trim().length <= MAX_EMAIL_LENGTH &&
     EMAIL_PATTERN.test(value.trim());
-const isUserRole = (value) => typeof value === 'string' && USER_ROLES.includes(value);
+const isPassword = (value) => typeof value === 'string' &&
+    value.length >= MIN_PASSWORD_LENGTH &&
+    value.length <= MAX_PASSWORD_LENGTH;
 const isCreateUserDTO = (value) => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false;
@@ -22,7 +26,8 @@ const isCreateUserDTO = (value) => {
     return (Object.keys(user).every((key) => CREATE_FIELDS.has(key)) &&
         isName(user.nombre) &&
         isEmail(user.email) &&
-        isUserRole(user.rol));
+        (0, roles_1.isUserRole)(user.rol) &&
+        isPassword(user.password));
 };
 const isUpdateUserDTO = (value) => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -41,7 +46,7 @@ const isChangeUserRoleDTO = (value) => {
     }
     const body = value;
     const keys = Object.keys(body);
-    return keys.length === 1 && keys[0] === 'rol' && isUserRole(body.rol);
+    return keys.length === 1 && keys[0] === 'rol' && (0, roles_1.isUserRole)(body.rol);
 };
 const isUpdateUserActiveDTO = (value) => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {

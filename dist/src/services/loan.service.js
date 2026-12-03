@@ -49,6 +49,9 @@ class LoanService {
         if (availableComputers.length < input.numeroPc) {
             throw new domain_error_1.DomainError('CONFLICT', 'No hay suficientes computadores operativos en el ambiente.');
         }
+        if (!(await this.loanRepository.isActiveInstructor(input.instructorId))) {
+            throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El instructor seleccionado no existe o no está activo.');
+        }
         return this.loanRepository.create({
             roomId,
             instructorId,
@@ -64,15 +67,19 @@ class LoanService {
             roomId: filters.roomId?.toLowerCase()
         });
     }
-    async getLoanDetail(id) {
+    async getLoanDetail(id, ownership = {}) {
         this.validateId(id);
         const loan = await this.loanRepository.findById(id);
         if (!loan) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un préstamo con identificador ${id}.`);
         }
+        if ((ownership.instructorId && loan.instructorId !== ownership.instructorId) ||
+            (ownership.guardaId && loan.guardaId !== ownership.guardaId)) {
+            throw new domain_error_1.DomainError('FORBIDDEN', 'No tienes permiso para consultar este préstamo.');
+        }
         return loan;
     }
-    async acceptLoan(id) {
+    async acceptLoan(id, instructorId) {
         this.validateId(id);
         const updatedLoan = await this.loanRepository.updateStatus(id, 'PENDIENTE_APROBACION', 'APROBADO_Y_FIRMADO');
         if (updatedLoan) {
@@ -81,6 +88,9 @@ class LoanService {
         const currentLoan = await this.loanRepository.findById(id);
         if (!currentLoan) {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un préstamo con identificador ${id}.`);
+        }
+        if (currentLoan.instructorId !== instructorId) {
+            throw new domain_error_1.DomainError('FORBIDDEN', 'No tienes permiso para aceptar este préstamo.');
         }
         throw new domain_error_1.DomainError('CONFLICT', 'El préstamo ya fue aceptado y no puede aceptarse nuevamente.');
     }

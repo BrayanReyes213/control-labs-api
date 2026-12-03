@@ -27,12 +27,15 @@ class EquipmentService {
     equipmentRepository;
     roomRepository;
     loanRepository;
-    constructor(equipmentRepository, roomRepository, loanRepository) {
+    userRepository;
+    constructor(equipmentRepository, roomRepository, loanRepository, userRepository) {
         this.equipmentRepository = equipmentRepository;
         this.roomRepository = roomRepository;
         this.loanRepository = loanRepository;
+        this.userRepository = userRepository;
     }
-    async createEquipment(input) {
+    async createEquipment(input, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, 'crear equipos');
         this.validatePlate(input.placaSena);
         this.validateCode(input.codigoActivo);
         this.validateType(input.tipo);
@@ -83,7 +86,8 @@ class EquipmentService {
         }
         return equipment;
     }
-    async updateEquipment(id, input) {
+    async updateEquipment(id, input, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, 'modificar equipos');
         this.validateId(id);
         const currentEquipment = await this.equipmentRepository.findById(id);
         if (!currentEquipment) {
@@ -124,7 +128,8 @@ class EquipmentService {
         }
         return updatedEquipment;
     }
-    async updateEquipmentStatus(id, estado) {
+    async updateEquipmentStatus(id, estado, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, 'cambiar el estado de equipos');
         this.validateId(id);
         this.validateStatus(estado);
         const equipment = await this.equipmentRepository.findById(id);
@@ -138,7 +143,8 @@ class EquipmentService {
         }
         return updatedEquipment;
     }
-    async moveEquipment(id, roomId) {
+    async moveEquipment(id, roomId, requesterId, requesterRole) {
+        await this.ensureRequester(requesterId, requesterRole, 'trasladar equipos');
         this.validateId(id);
         this.validateId(roomId);
         const equipment = await this.equipmentRepository.findById(id);
@@ -158,6 +164,17 @@ class EquipmentService {
             throw new domain_error_1.DomainError('NOT_FOUND', `No existe un equipo con identificador ${id}.`);
         }
         return movedEquipment;
+    }
+    async ensureRequester(requesterId, requesterRole, action) {
+        if (!requesterId ||
+            !UUID_PATTERN.test(requesterId) ||
+            requesterRole !== 'ADMIN') {
+            throw new domain_error_1.DomainError('FORBIDDEN', `Se requiere una identidad autenticada con rol ADMIN para ${action}.`);
+        }
+        const requester = await this.userRepository.findById(requesterId);
+        if (!requester || !requester.activo || requester.rol !== 'ADMIN') {
+            throw new domain_error_1.DomainError('FORBIDDEN', `El solicitante no está autorizado para ${action}.`);
+        }
     }
     async ensureAvailableRoom(roomId, tipo) {
         const room = await this.roomRepository.findById(roomId);
